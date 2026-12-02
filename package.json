@@ -1,0 +1,63 @@
+{
+  "name": "franchisedekho-india",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "catalog:load": "node --env-file-if-exists=.env.local scripts/load-catalog.mjs",
+    "demo:seed": "node --env-file-if-exists=.env.local scripts/demo.mjs",
+    "test:workflow": "node --env-file-if-exists=.env.local scripts/workflow-test.mjs",
+    "admin:local": "node --env-file-if-exists=.env.local scripts/local-admin.mjs",
+    "research:import": "node --env-file-if-exists=.env.local --import tsx scripts/import-research.ts",
+    "franchise:collect": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts collect",
+    "franchise:discover": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts discover",
+    "franchise:enrich": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts enrich",
+    "franchise:verify": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts verify",
+    "franchise:deduplicate": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts deduplicate",
+    "franchise:status": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts status",
+    "franchise:resume": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts resume",
+    "franchise:dry-run": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts dry-run",
+    "franchise:worker": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts worker",
+    "franchise:review": "node --env-file-if-exists=.env.local --import tsx scripts/collector/review.ts"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.83.0",
+    "cheerio": "^1.2.0",
+    "csv-parse": "^6.1.0",
+    "ipaddr.js": "^2.5.0",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-select": "^5.10.2",
+    "robots-parser": "^3.1.2",
+    "tldts": "^7.6.4",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "autoprefixer": "^10",
+    "eslint": "^9",
+    "eslint-config-next": "^16.0.0",
+    "playwright": "^1.65.1",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4",
+    "typescript": "~5.9.3"
+  }
+}

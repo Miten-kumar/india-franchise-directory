@@ -1,0 +1,2315 @@
+[
+  {
+    "slug": "lenskart",
+    "name": "Lenskart",
+    "category": "Retail",
+    "subcategory": "Eyewear",
+    "description": "Prescription eyewear, eye tests and frame fitting through a network of optical stores.",
+    "website": "https://www.lenskart.com/",
+    "origin": "India, 2010 online launch. First store in New Delhi in 2013.",
+    "outletSummary": "The June 2025 filing recorded 2,137 Indian stores, including 314 franchisee-operated stores.",
+    "locations": [
+      {
+        "state": "Delhi",
+        "city": "New Delhi",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Bengaluru",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Chhatrapati Sambhajinagar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Visakhapatnam",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Vijayawada",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Arunachal Pradesh",
+        "city": "Itanagar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Arunachal Pradesh",
+        "city": "Ziro",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Assam",
+        "city": "Guwahati",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Assam",
+        "city": "Dibrugarh",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Bihar",
+        "city": "Patna",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Bihar",
+        "city": "Gaya",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Chandigarh",
+        "city": "Chandigarh",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Raipur",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Bhilai",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Dadra and Nagar Haveli and Daman and Diu",
+        "city": "Silvassa",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Goa",
+        "city": "Panaji",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Goa",
+        "city": "Margao",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Ahmedabad",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Surat",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Haryana",
+        "city": "Gurugram",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Haryana",
+        "city": "Faridabad",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Himachal Pradesh",
+        "city": "Shimla",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Himachal Pradesh",
+        "city": "Dharamshala",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Jammu and Kashmir",
+        "city": "Jammu",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Jammu and Kashmir",
+        "city": "Srinagar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Jharkhand",
+        "city": "Ranchi",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Jharkhand",
+        "city": "Jamshedpur",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Mysuru",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Kerala",
+        "city": "Thiruvananthapuram",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Kerala",
+        "city": "Kochi",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Bhopal",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Indore",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Mumbai",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Pune",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Manipur",
+        "city": "Imphal",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Meghalaya",
+        "city": "Shillong",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Meghalaya",
+        "city": "Tura",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Mizoram",
+        "city": "Aizawl",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Nagaland",
+        "city": "Kohima",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Nagaland",
+        "city": "Dimapur",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Odisha",
+        "city": "Bhubaneswar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Odisha",
+        "city": "Cuttack",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Puducherry",
+        "city": "Puducherry",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Punjab",
+        "city": "Ludhiana",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Punjab",
+        "city": "Amritsar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jaipur",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jodhpur",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Sikkim",
+        "city": "Gangtok",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chennai",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Coimbatore",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Telangana",
+        "city": "Hyderabad",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Telangana",
+        "city": "Warangal",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Tripura",
+        "city": "Agartala",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Lucknow",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Noida",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Uttarakhand",
+        "city": "Dehradun",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "Uttarakhand",
+        "city": "Haridwar",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Kolkata",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Siliguri",
+        "source": "https://stores.lenskart.com/open-stores-list"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Franchisee-owned, franchisee-operated store",
+        "source": "https://static.lenskart.com/media/desktop/corporate/LenskartSolutionsLimited-RHP_signed.pdf"
+      },
+      {
+        "name": "Company-owned, franchisee-operated store",
+        "source": "https://static.lenskart.com/media/desktop/corporate/LenskartSolutionsLimited-RHP_signed.pdf"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise programme and eyewear services",
+        "url": "https://partners.lenskart.com/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Company history and first physical store",
+        "url": "https://www.lenskart.com/corporate/about",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Indian store count and franchise operating formats at 30 June 2025",
+        "url": "https://static.lenskart.com/media/desktop/corporate/LenskartSolutionsLimited-RHP_signed.pdf",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Store status list, sampled Indian outlet cities",
+        "url": "https://stores.lenskart.com/open-stores-list",
+        "checked": "2026-11-29"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "slug": "amul",
+    "name": "Amul",
+    "category": "Food & Beverage",
+    "subcategory": "Dairy & ice cream",
+    "description": "Dairy outlets selling milk, ice cream, beverages and chocolates, with formats ranging from milk booths to scooping parlours.",
+    "website": "https://amul.com/",
+    "origin": "Anand, Gujarat, 1946",
+    "outletSummary": "AmulFed Dairy reported over 9,000 Amul Preferred Outlets in 2024–25 and named Ice Lounges in Ahmedabad, Delhi and Pune.",
+    "locations": [
+      {
+        "state": "Gujarat",
+        "city": "Ahmedabad",
+        "source": "https://assets.amul.com/public/sustainablity-reports/Amul_Fed_Dairy_Report_2024-25.pdf"
+      },
+      {
+        "state": "Delhi",
+        "city": "Delhi",
+        "source": "https://assets.amul.com/public/sustainablity-reports/Amul_Fed_Dairy_Report_2024-25.pdf"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Pune",
+        "source": "https://assets.amul.com/public/sustainablity-reports/Amul_Fed_Dairy_Report_2024-25.pdf"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Amul Parlour",
+        "source": "https://amul.com/about-amul-franchise"
+      },
+      {
+        "name": "Scooping Parlour",
+        "source": "https://amul.com/about-amul-franchise"
+      },
+      {
+        "name": "Milk Booth",
+        "source": "https://amul.com/about-amul-franchise"
+      },
+      {
+        "name": "COE Parlour",
+        "source": "https://amul.com/about-amul-franchise"
+      },
+      {
+        "name": "Railway Parlour",
+        "source": "https://amul.com/about-amul-franchise"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise formats and products",
+        "url": "https://amul.com/about-amul-franchise",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Cooperative origins in Anand",
+        "url": "https://old.amul.com/m/a-note-on-the-achievements-of-the-dairy-cooperatives",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "2024–25 AmulFed Dairy report, p. 39, outlet footprint and cities",
+        "url": "https://assets.amul.com/public/sustainablity-reports/Amul_Fed_Dairy_Report_2024-25.pdf",
+        "checked": "2026-11-29"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "slug": "tea-time",
+    "name": "Tea Time",
+    "category": "Food & Beverage",
+    "subcategory": "Tea & cafés",
+    "description": "A tea shop serving freshly brewed chai, coolers and shakes. Its unit package includes equipment and initial stock. Partners arrange the counter, flooring and water connection.",
+    "website": "https://teatimegroup.com/",
+    "origin": "Rajahmundry, Andhra Pradesh, 2016",
+    "outletSummary": "Tea Time reports over 4,000 outlets. Its unit network includes India and Nepal.",
+    "locations": [
+      {
+        "state": "Telangana",
+        "city": "Hyderabad",
+        "source": "https://www.youtube.com/watch?v=_qBJAxo05VI"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Unit franchise",
+        "source": "https://teatimegroup.com/unit-franchise/",
+        "minInvestment": 500000,
+        "area": "At least 100 sq ft",
+        "staff": "2 employees"
+      },
+      {
+        "name": "Master franchise",
+        "source": "https://teatimegroup.com/master-franchise/",
+        "staff": "2 warehouse staff for stock distribution"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Unit franchise package, minimum space, staffing and outlet footprint",
+        "url": "https://teatimegroup.com/unit-franchise/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "First shop and founding year",
+        "url": "https://teatimegroup.com/tea-time/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Master franchise responsibilities, warehouse staffing and drinks",
+        "url": "https://teatimegroup.com/master-franchise/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Ameerpet outlet in Hyderabad, profiled by Tea Time",
+        "url": "https://www.youtube.com/watch?v=_qBJAxo05VI",
+        "checked": "2026-11-29"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "slug": "chai-sutta-bar",
+    "name": "Chai Sutta Bar",
+    "category": "Food & Beverage",
+    "subcategory": "Tea & cafés",
+    "description": "An Indore café chain known for serving chai in clay kulhads. Franchisees own and operate their cafés.",
+    "website": "https://www.chaisuttabarindia.com/",
+    "origin": "Indore, Madhya Pradesh, 2016",
+    "outletSummary": "Its outlet directory includes cafés in Indore, Bengaluru, Chennai, Ghaziabad and Shahdol.",
+    "locations": [
+      {
+        "state": "Madhya Pradesh",
+        "city": "Indore",
+        "source": "https://www.chaisuttabarindia.com/locations/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Shahdol",
+        "source": "https://www.chaisuttabarindia.com/locations/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Bengaluru",
+        "source": "https://www.chaisuttabarindia.com/locations/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chennai",
+        "source": "https://www.chaisuttabarindia.com/locations/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Ghaziabad",
+        "source": "https://www.chaisuttabarindia.com/locations/"
+      }
+    ],
+    "territories": [
+      {
+        "state": "Gujarat",
+        "city": "Ahmedabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Ahmednagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Ajmer",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Aligarh",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Ambikapur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Anand",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Anantapur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Chhatrapati Sambhajinagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Belagavi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Bengaluru",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Bhilai",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Bhopal",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Odisha",
+        "city": "Bhubaneswar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Bilaspur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chennai",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Chhatarpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Chhindwara",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Chittoor",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Odisha",
+        "city": "Cuttack",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Damoh",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Davanagere",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Dewas",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Jharkhand",
+        "city": "Dhanbad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Dhule",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Durgapur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Haryana",
+        "city": "Faridabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Ghaziabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Gorakhpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Guntur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Haryana",
+        "city": "Gurugram",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Assam",
+        "city": "Guwahati",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Gwalior",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttarakhand",
+        "city": "Haridwar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Hosur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Howrah",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Hubballi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Telangana",
+        "city": "Hyderabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Jabalpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jaipur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jaisalmer",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Punjab",
+        "city": "Jalandhar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Jalgaon",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Jamnagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Jharkhand",
+        "city": "Jamshedpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jhalawar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jodhpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Kakinada",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Kanpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kanyakumari",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Telangana",
+        "city": "Karimnagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Katni",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Kerala",
+        "city": "Kochi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Kolkata",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Kurnool",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Lucknow",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Madurai",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Mandsaur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Mangaluru",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Meerut",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Moradabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Morbi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Mumbai",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Muzaffarnagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Mysuru",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Nadiad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Nashik",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Neemuch",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Telangana",
+        "city": "Nizamabad",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Ooty",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Bihar",
+        "city": "Patna",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Prayagraj",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Puducherry",
+        "city": "Puducherry",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Pune",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Odisha",
+        "city": "Puri",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Chhattisgarh",
+        "city": "Raipur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Rajkot",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Rameshwaram",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Rampur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Jharkhand",
+        "city": "Ranchi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Rewa",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Saharanpur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Satna",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Himachal Pradesh",
+        "city": "Shimla",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Shivamogga",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Siliguri",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Singrauli",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Solapur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Jammu and Kashmir",
+        "city": "Srinagar",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Surat",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Kerala",
+        "city": "Thiruvananthapuram",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Thoothukudi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Kerala",
+        "city": "Thrissur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruppur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Udaipur",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Udupi",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Vadodara",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Vijayawada",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Visakhapatnam",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      },
+      {
+        "state": "Telangana",
+        "city": "Warangal",
+        "status": "open",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/"
+      }
+    ],
+    "models": [
+      {
+        "name": "Franchisee-owned, franchisee-operated café",
+        "source": "https://www.chaisuttabarindia.com/enquire-franchise/",
+        "minInvestment": 2200000,
+        "maxInvestment": 3000000
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise structure, total setup range and city availability list",
+        "url": "https://www.chaisuttabarindia.com/enquire-franchise/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "First cafés in Indore and kulhad chai",
+        "url": "https://www.chaisuttabarindia.com/about/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Existing café addresses",
+        "url": "https://www.chaisuttabarindia.com/locations/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "tumbledry",
+    "name": "Tumbledry",
+    "category": "Services",
+    "subcategory": "Laundry & dry cleaning",
+    "description": "Neighbourhood laundry and dry-cleaning stores offering garment, shoe and bag care with pickup and delivery.",
+    "website": "https://tumbledry.in/",
+    "origin": "India, 2019",
+    "outletSummary": "The franchise programme reports 1,600 stores in its 2026 network figures.",
+    "locations": [
+      {
+        "state": "Uttar Pradesh",
+        "city": "Lucknow",
+        "source": "https://www.tumbledry.in/wp-content/uploads/2021/05/Tumbledry-Franchise-Report.pdf"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Noida",
+        "source": "https://www.tumbledry.in/wp-content/uploads/2021/05/Tumbledry-Franchise-Report.pdf"
+      },
+      {
+        "state": "Ladakh",
+        "city": "Leh",
+        "source": "https://tumbledry.in/best-dry-clean-shop-in-leh/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Laundry and dry-cleaning store",
+        "source": "https://tumbledry.in/partner-with-tumbledry/",
+        "minInvestment": 2000000,
+        "fee": 630000,
+        "royalty": "7.5%, subject to the agreement",
+        "area": "Confirm with the brand. Its overview says 250 sq ft and its FAQ recommends 300+ sq ft.",
+        "staff": "3 employees initially. A manager is required."
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise FAQ, services, setup, fee, royalty, staffing and network",
+        "url": "https://tumbledry.in/partner-with-tumbledry/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Founder account of the 2019 launch",
+        "url": "https://tumbledry.in/why-did-i-choose-the-laundry-industry/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Published store addresses in Noida and Lucknow",
+        "url": "https://www.tumbledry.in/wp-content/uploads/2021/05/Tumbledry-Franchise-Report.pdf",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Leh laundry shops",
+        "url": "https://tumbledry.in/best-dry-clean-shop-in-leh/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "kidzee",
+    "name": "Kidzee",
+    "category": "Education",
+    "subcategory": "Preschools",
+    "description": "Zee Learn’s preschool franchise provides curriculum, teaching materials and teacher training. The partner programme requests a minimum investment of ₹15–16 lakh.",
+    "website": "https://www.kidzee.com/",
+    "outletSummary": "Kidzee reports more than 2,500 centres across India and Nepal.",
+    "locations": [
+      {
+        "state": "Maharashtra",
+        "city": "Pune",
+        "source": "https://www.kidzee.com/best-preschool-in-pune"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Panvel",
+        "source": "https://www.kidzee.com/best-preschool-in-panvel"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Preschool franchise",
+        "source": "https://partner.kidzee.com/",
+        "minInvestment": 1500000,
+        "area": "2,000–3,000 sq ft"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Preschool programme, minimum investment and premises",
+        "url": "https://partner.kidzee.com/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Network geography and centre count",
+        "url": "https://www.kidzee.com/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Pune preschool directory",
+        "url": "https://www.kidzee.com/best-preschool-in-pune",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Panvel preschool directory",
+        "url": "https://www.kidzee.com/best-preschool-in-panvel",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "2003 inception in Zee Learn’s annual report",
+        "url": "https://cdn.zeelearn.com/zeecms/uploads/2019/08/AR1819ZLL.pdf",
+        "checked": "2026-11-29"
+      }
+    ],
+    "origin": "India, 2003"
+  },
+  {
+    "slug": "dr-lal-pathlabs",
+    "name": "Dr Lal PathLabs",
+    "category": "Health & Wellness",
+    "subcategory": "Diagnostics",
+    "description": "A diagnostic network with a franchise programme for exclusive sample collection centres. The brand quotes an approximate minimum investment of ₹3–4 lakh.",
+    "website": "https://www.lalpathlabs.com/",
+    "origin": "Delhi, 1949",
+    "outletSummary": "The company identifies reference laboratories in Delhi and Kolkata.",
+    "locations": [
+      {
+        "state": "Delhi",
+        "city": "Delhi",
+        "source": "https://www.lalpathlabs.com/about-us"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Kolkata",
+        "source": "https://www.lalpathlabs.com/about-us"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Exclusive collection centre",
+        "source": "https://www.lalpathlabs.com/business-partnership/become-a-franchise",
+        "minInvestment": 300000,
+        "area": "About 200–250 sq ft on the ground floor, with a toilet"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Exclusive collection centre, minimum investment and ground-floor premises",
+        "url": "https://www.lalpathlabs.com/business-partnership/become-a-franchise",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Diagnostic services, founding year and laboratories",
+        "url": "https://www.lalpathlabs.com/about-us",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Origin in Delhi",
+        "url": "https://www.lalpathlabs.com/blog/a-quick-glance-the-foundation-of-dr-lal-pathlabs/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "sportybeans",
+    "name": "SportyBeans",
+    "category": "Other",
+    "subcategory": "Children’s sports",
+    "description": "A children’s sports programme teaching nine ball sports through noncompetitive games, school sessions and camps.",
+    "website": "https://sportybeans.com/",
+    "origin": "India, 2009",
+    "outletSummary": "Published venues include community centres, clubs and school grounds.",
+    "locations": [
+      {
+        "state": "Gujarat",
+        "city": "Ahmedabad",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Chandigarh",
+        "city": "Chandigarh",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Mysuru",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Navi Mumbai",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Pimpri-Chinchwad",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Pune",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruchengode",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruppur",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Ujjain",
+        "source": "https://sportybeans.com/contact_us/"
+      },
+      {
+        "state": "Gujarat",
+        "city": "Vadodara",
+        "source": "https://sportybeans.com/contact_us/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Multi-sport programme franchise",
+        "source": "https://sportybeans.com/franchising/"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise programme, sports and disclosure process",
+        "url": "https://sportybeans.com/franchising/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Programme history and 2009 origin",
+        "url": "https://sportybeans.com/about_us/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Existing programme venues by city",
+        "url": "https://sportybeans.com/contact_us/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "gianis",
+    "name": "Giani’s",
+    "category": "Food & Beverage",
+    "subcategory": "Ice cream & desserts",
+    "description": "Ice cream and faluda shops from Delhi’s Fatehpuri market, where the brand began in 1956.",
+    "website": "https://www.gianisicecream.com/",
+    "origin": "Delhi, 1956",
+    "outletSummary": "The January 2026 franchise manual reports more than 300 stores in India.",
+    "locations": [
+      {
+        "state": "Delhi",
+        "city": "Delhi",
+        "source": "https://www.gianisicecream.com/wp-content/uploads/2026/02/Giani%27s%20Franchise%20Manual%20%28Jan%202026%29.pdf"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Ice cream store",
+        "source": "https://www.gianisicecream.com/wp-content/uploads/2026/02/Giani%27s%20Franchise%20Manual%20%28Jan%202026%29.pdf",
+        "minInvestment": 1500000,
+        "maxInvestment": 2500000,
+        "fee": 600000,
+        "area": "200–400 sq ft"
+      }
+    ],
+    "sources": [
+      {
+        "label": "January 2026 franchise manual, origin, stores, products and commercial terms",
+        "url": "https://www.gianisicecream.com/wp-content/uploads/2026/02/Giani%27s%20Franchise%20Manual%20%28Jan%202026%29.pdf",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "naturals-salon",
+    "name": "Naturals Salon",
+    "category": "Health & Wellness",
+    "subcategory": "Beauty & grooming",
+    "description": "Hair and beauty salons founded by K. Veena in Chennai. Franchise investment depends on the property, city and salon format.",
+    "website": "https://naturals.in/",
+    "origin": "Chennai, Tamil Nadu, early 2000s",
+    "outletSummary": "The Tamil Nadu locator includes salons in Chennai, Coimbatore, Madurai and other towns.",
+    "locations": [
+      {
+        "state": "Tamil Nadu",
+        "city": "Arani",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Ariyalur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chengalpattu",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chennai",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Chidambaram",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Coimbatore",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Cuddalore",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Cumbum",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Dharmapuri",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Dindigul",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Erode",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Hosur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kallakurichi",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kanchipuram",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kanyakumari",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Karaikudi",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kovilpatti",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Kumbakonam",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Madurai",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Marthandam",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Mayiladuthurai",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Mettupalayam",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Nagapattinam",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Nagercoil",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Namakkal",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Ooty",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Palani",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Perambalur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Pollachi",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Pudukkottai",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Rajapalayam",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Ramanathapuram",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Ranipet",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Salem",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Sivaganga",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tenkasi",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Thanjavur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Theni",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Thiruvarur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruchengode",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruchirappalli",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tirunelveli",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tirupathur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruppur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruvallur",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Thoothukudi",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Vellore",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Villupuram",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Virudhunagar",
+        "source": "https://salons.naturals.in/location/tamil-nadu"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Salon franchise",
+        "source": "https://naturals.in/Terms-and-conditions/",
+        "minInvestment": 5000000
+      }
+    ],
+    "sources": [
+      {
+        "label": "Salon franchise programme",
+        "url": "https://www.naturals.in/FRANCHISE/index.html",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Franchise investment terms and location approval",
+        "url": "https://naturals.in/Terms-and-conditions/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Salon services and Chennai origin",
+        "url": "https://www.naturals.in/ABOUT/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Existing Tamil Nadu salons",
+        "url": "https://salons.naturals.in/location/tamil-nadu",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "dtdc",
+    "name": "DTDC",
+    "category": "Services",
+    "subcategory": "Courier & logistics",
+    "description": "A courier and logistics network with partner roles in branded retail, business shipping and local pickup and delivery.",
+    "website": "https://www.dtdc.com/",
+    "origin": "India, 1990",
+    "outletSummary": "The official store locator lists retail branches in Bengaluru and Mumbai.",
+    "locations": [
+      {
+        "state": "Karnataka",
+        "city": "Bengaluru",
+        "source": "https://stores.dtdc.com/location/karnataka/bangalore"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Mumbai",
+        "source": "https://stores.dtdc.com/location/maharashtra/mumbai"
+      },
+      {
+        "state": "Andaman and Nicobar Islands",
+        "city": "Sri Vijaya Puram",
+        "source": "https://stores.dtdc.com/dtdc-retail-junglighat-portblair-courier-service-junglighat-port-blair-563505/Contact-Us"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "DTDC360",
+        "source": "https://www.dtdc.com/partner/"
+      },
+      {
+        "name": "Enterprise Partner",
+        "source": "https://www.dtdc.com/partner/"
+      },
+      {
+        "name": "Flex Partner",
+        "source": "https://www.dtdc.com/partner/"
+      },
+      {
+        "name": "Smile Partner",
+        "source": "https://www.dtdc.com/partner/"
+      },
+      {
+        "name": "Smile+ Partner",
+        "source": "https://www.dtdc.com/partner/"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Channel partner formats and logistics services",
+        "url": "https://www.dtdc.com/partner/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Company history and franchise model",
+        "url": "https://www.dtdc.com/about-us/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Bengaluru retail branches",
+        "url": "https://stores.dtdc.com/location/karnataka/bangalore",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Mumbai retail branches",
+        "url": "https://stores.dtdc.com/location/maharashtra/mumbai",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Junglighat retail outlet, listed under the former city name Port Blair",
+        "url": "https://stores.dtdc.com/dtdc-retail-junglighat-portblair-courier-service-junglighat-port-blair-563505/Contact-Us",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "jumboking",
+    "name": "Jumboking",
+    "category": "Food & Beverage",
+    "subcategory": "Quick-service restaurants",
+    "description": "Vegetarian burger restaurants serving fries, shakes and soft serve. Jumboking began in western India in 2001.",
+    "website": "https://www.jumboking.co.in/",
+    "origin": "Western India, 2001",
+    "outletSummary": "The brand lists restaurants in Mumbai, Navi Mumbai, Thane, Delhi, Lucknow and Hyderabad.",
+    "locations": [
+      {
+        "state": "Maharashtra",
+        "city": "Mumbai",
+        "source": "https://jumboking.co.in/about/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Navi Mumbai",
+        "source": "https://jumboking.co.in/about/"
+      },
+      {
+        "state": "Maharashtra",
+        "city": "Thane",
+        "source": "https://jumboking.co.in/about/"
+      },
+      {
+        "state": "Delhi",
+        "city": "Delhi",
+        "source": "https://jumboking.co.in/about/"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Lucknow",
+        "source": "https://jumboking.co.in/about/"
+      },
+      {
+        "state": "Telangana",
+        "city": "Hyderabad",
+        "source": "https://jumboking.co.in/about/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Vegetarian burger restaurant",
+        "source": "https://www.jumboking.co.in/blog/mumbai-burger-franchise/",
+        "minInvestment": 3000000,
+        "maxInvestment": 3500000,
+        "royalty": "6% of net sales plus GST. The FAQ also lists a separate 4% marketing contribution plus GST."
+      }
+    ],
+    "sources": [
+      {
+        "label": "Restaurant model, premises and contractual royalty FAQ",
+        "url": "https://www.jumboking.co.in/faqs/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "2026 estimated setup investment and location-specific costs",
+        "url": "https://www.jumboking.co.in/blog/mumbai-burger-franchise/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Origin, menu and existing outlet cities",
+        "url": "https://jumboking.co.in/about/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "fnp",
+    "name": "Ferns N Petals",
+    "category": "Retail",
+    "subcategory": "Flowers & gifts",
+    "description": "A flower and gift store selling bouquets, plants, cakes and personalised gifts. The published starting investment is ₹15 lakh plus 18% GST.",
+    "website": "https://www.fnp.com/",
+    "origin": "Delhi, 1994",
+    "outletSummary": "The Delhi directory includes stores in Vasant Kunj and South Extension.",
+    "locations": [
+      {
+        "state": "Delhi",
+        "city": "Delhi",
+        "source": "https://www.fnp.com/info/delhi-fnp-stores"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Flower and gift store",
+        "source": "https://www.fnp.com/info/franchise-programme",
+        "minInvestment": 1770000
+      }
+    ],
+    "sources": [
+      {
+        "label": "Store programme, products and minimum investment including tax terms",
+        "url": "https://www.fnp.com/info/franchise-programme",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Founding in Delhi",
+        "url": "https://www.fnp.com/corporate/our-story",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Delhi retail stores",
+        "url": "https://www.fnp.com/info/delhi-fnp-stores",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "karak-chaa",
+    "name": "Karak Chaa",
+    "category": "Food & Beverage",
+    "subcategory": "Tea & cafés",
+    "description": "An Assam café chain serving chai in earthen kulhads. Its first pilot shop opened in Uzan Bazar in Guwahati.",
+    "website": "https://www.karakchaa.com/",
+    "origin": "Guwahati, Assam, 2020",
+    "outletSummary": "The outlet list names Guwahati, Tinsukia, Jorhat and Mangaldai.",
+    "locations": [
+      {
+        "state": "Assam",
+        "city": "Guwahati",
+        "source": "https://www.karakchaa.com/outlets"
+      },
+      {
+        "state": "Assam",
+        "city": "Tinsukia",
+        "source": "https://www.karakchaa.com/outlets"
+      },
+      {
+        "state": "Assam",
+        "city": "Jorhat",
+        "source": "https://www.karakchaa.com/outlets"
+      },
+      {
+        "state": "Assam",
+        "city": "Mangaldai",
+        "source": "https://www.karakchaa.com/outlets"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Chai café franchise",
+        "source": "https://www.karakchaa.com/franchisee"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise programme",
+        "url": "https://www.karakchaa.com/franchisee",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "First shop and kulhad chai",
+        "url": "https://www.karakchaa.com/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Published outlet locations in Assam",
+        "url": "https://www.karakchaa.com/outlets",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "neizly",
+    "name": "Neizly",
+    "category": "Food & Beverage",
+    "subcategory": "Tea shops",
+    "description": "An Assam tea shop where customers can taste brewed teas and buy the same blends to take home.",
+    "website": "https://neizly.com/",
+    "outletSummary": "The brand identifies outlets in Downtown, Japorigog and Jayanagar in Guwahati.",
+    "locations": [
+      {
+        "state": "Assam",
+        "city": "Guwahati",
+        "source": "https://neizly.com/franchise/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Tea tasting and retail outlet",
+        "source": "https://neizly.com/franchise/",
+        "minInvestment": 100000,
+        "royalty": "No royalty",
+        "area": "About 100–250 sq ft, depending on format"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Tea retail model, investment, royalty, property size and Guwahati outlets",
+        "url": "https://neizly.com/franchise/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Tea-growing origins in Upper Assam and outlet network",
+        "url": "https://neizly.com/",
+        "checked": "2026-11-29"
+      }
+    ],
+    "origin": "Upper Assam tea gardens in Doomdooma and Kakopathar"
+  },
+  {
+    "slug": "the-belgian-waffle-co",
+    "name": "The Belgian Waffle Co",
+    "category": "Food & Beverage",
+    "subcategory": "Waffles & desserts",
+    "description": "A dessert franchise serving eggless waffles, waffle cakes, sundaes and drinks.",
+    "website": "https://thebelgianwaffle.co/",
+    "outletSummary": "The brand reports more than 800 stores in India.",
+    "locations": [],
+    "territories": [],
+    "models": [
+      {
+        "name": "Waffle store franchise",
+        "source": "https://thebelgianwaffle.co/about-us"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise programme, menu and India store count",
+        "url": "https://thebelgianwaffle.co/about-us",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "firstcry",
+    "name": "FirstCry",
+    "category": "Retail",
+    "subcategory": "Baby & children’s products",
+    "description": "FirstCry sells products for mothers, babies and children online and through company-owned and franchisee-owned stores.",
+    "website": "https://www.firstcry.com/",
+    "origin": "India, 2010",
+    "outletSummary": "Its franchise programme identifies a store partner in Mysuru.",
+    "locations": [
+      {
+        "state": "Karnataka",
+        "city": "Mysuru",
+        "source": "https://www.firstcry.com/franchisee"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Baby and children’s retail store",
+        "source": "https://www.firstcry.com/franchisee"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Retail franchise programme, products and Mysuru franchisee",
+        "url": "https://www.firstcry.com/franchisee",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Brainbees investor relations, platform origin and store ownership",
+        "url": "https://www.firstcry.com/investor-relations/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "eurokids",
+    "name": "EuroKids",
+    "category": "Education",
+    "subcategory": "Preschools",
+    "description": "A preschool network offering playgroup, nursery and kindergarten programmes. Its first two preschools opened in Mumbai.",
+    "website": "https://www.eurokidsindia.com/",
+    "origin": "Mumbai, Maharashtra, 2001",
+    "outletSummary": "The brand documents its Beltola preschool in Guwahati.",
+    "locations": [
+      {
+        "state": "Assam",
+        "city": "Guwahati",
+        "source": "https://www.eurokidsindia.com/preschool-in-guwahati/beltola/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Preschool franchise",
+        "source": "https://www.eurokidsindia.com/pdf/EuroKids-B2B-Brochure.pdf",
+        "minInvestment": 1500000,
+        "maxInvestment": 2000000,
+        "area": "At least 1,500 sq ft"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Franchise brochure, preschool model, setup range and area",
+        "url": "https://www.eurokidsindia.com/pdf/EuroKids-B2B-Brochure.pdf",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Origin and first two preschools",
+        "url": "https://www.eurokidsindia.com/about-us.php",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Beltola centre and educational programmes",
+        "url": "https://www.eurokidsindia.com/preschool-in-guwahati/beltola/",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "apollo-diagnostics",
+    "name": "Apollo Diagnostics",
+    "category": "Health & Wellness",
+    "subcategory": "Diagnostics",
+    "description": "The Apollo Hospitals Group offers franchises for patient care centres that collect samples for its diagnostic laboratories.",
+    "website": "https://apollodiagnostics.in/",
+    "origin": "Apollo Hospitals Group, India",
+    "outletSummary": "The partner programme reports more than 140 laboratories and over 500 cities in India.",
+    "locations": [
+      {
+        "state": "Telangana",
+        "city": "Hyderabad",
+        "source": "https://www.apollodiagnostics.in/find-nearest-centre/hyderabad"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Patient care centre",
+        "source": "https://apollodiagnostics.in/franchise",
+        "area": "Ground floor required. Floor area unconfirmed.",
+        "staff": "Technicians need a DMLT qualification. Headcount unconfirmed."
+      }
+    ],
+    "sources": [
+      {
+        "label": "Patient care centre model, ground-floor requirement, staff qualifications and network",
+        "url": "https://apollodiagnostics.in/franchise",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Apollo Hospitals Group origins",
+        "url": "https://apollodiagnostics.in/about-us",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Published Hyderabad patient care centres",
+        "url": "https://www.apollodiagnostics.in/find-nearest-centre/hyderabad",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "uclean",
+    "name": "UClean",
+    "category": "Services",
+    "subcategory": "Laundry & dry cleaning",
+    "description": "A neighbourhood laundry and dry-cleaning franchise offering garment, shoe and household textile care.",
+    "website": "https://www.ucleanlaundry.com/india",
+    "origin": "India, 2016",
+    "outletSummary": "Published locations include Dibrugarh, Gurugram, Jaipur, Kathua and Visakhapatnam.",
+    "locations": [
+      {
+        "state": "Assam",
+        "city": "Dibrugarh",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Haryana",
+        "city": "Gurugram",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Rajasthan",
+        "city": "Jaipur",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "West Bengal",
+        "city": "Kolkata",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Karnataka",
+        "city": "Bengaluru",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Uttarakhand",
+        "city": "Haridwar",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Uttar Pradesh",
+        "city": "Noida",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Andhra Pradesh",
+        "city": "Visakhapatnam",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Jammu and Kashmir",
+        "city": "Kathua",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Tamil Nadu",
+        "city": "Tiruppur",
+        "source": "https://uclean.in/uclean-store-near-you"
+      },
+      {
+        "state": "Madhya Pradesh",
+        "city": "Bhopal",
+        "source": "https://uclean.in/uclean-store-near-you"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Laundry and dry-cleaning store",
+        "source": "https://www.ucleanlaundry.com/india/contact"
+      }
+    ],
+    "sources": [
+      {
+        "label": "India franchise partnership",
+        "url": "https://www.ucleanlaundry.com/india/contact",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Brand history and cleaning services",
+        "url": "https://ucleanlaundry.com/india/about",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Store addresses across India",
+        "url": "https://uclean.in/uclean-store-near-you",
+        "checked": "2026-11-29"
+      }
+    ]
+  },
+  {
+    "slug": "india-post",
+    "name": "India Post",
+    "category": "Services",
+    "subcategory": "Postal services",
+    "description": "The Department of Posts franchises counters for postal booking and sales of stamps and stationery. Its postal agent scheme covers stamp and stationery sales.",
+    "website": "https://www.indiapost.gov.in/",
+    "origin": "India. The Department of Posts dates to 1854.",
+    "outletSummary": "The Lakshadweep administration lists post offices on Kavaratti, Agatti and other islands. The listed offices are part of the postal network.",
+    "locations": [
+      {
+        "state": "Lakshadweep",
+        "city": "Kavaratti",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Agatti",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Amini",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Androth",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Bithra",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Chetlat",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Kadamat",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Kalpeni",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Kiltan",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      },
+      {
+        "state": "Lakshadweep",
+        "city": "Minicoy",
+        "source": "https://lakshadweep.gov.in/public-utility-category/postal/"
+      }
+    ],
+    "territories": [],
+    "models": [
+      {
+        "name": "Franchise outlet",
+        "source": "https://www.indiapost.gov.in/vacancies/franchise"
+      },
+      {
+        "name": "Postal agent",
+        "source": "https://www.indiapost.gov.in/VAS/DOP_PDFFiles/Franchise_2021.pdf"
+      }
+    ],
+    "sources": [
+      {
+        "label": "Counter franchise programme and services",
+        "url": "https://www.indiapost.gov.in/vacancies/franchise",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Department of Posts scheme, counter outlet and postal agent formats",
+        "url": "https://www.indiapost.gov.in/VAS/DOP_PDFFiles/Franchise_2021.pdf",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Lakshadweep administration directory of post offices",
+        "url": "https://lakshadweep.gov.in/public-utility-category/postal/",
+        "checked": "2026-11-29"
+      },
+      {
+        "label": "Department of Posts founding date",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2060652",
+        "checked": "2026-11-29"
+      }
+    ]
+  }
+]

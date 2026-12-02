@@ -1,0 +1,248 @@
+import { states } from "../../lib/catalog";
+import { load, type CheerioAPI } from "cheerio";
+import type { Evidence, Lead, Category } from "./types";
+import { hostKey } from "./http";
+import { geography } from "./geography";
+import { modelTables } from "./models";
+import { nameKey } from "./identity";
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const industries: [RegExp, Category][] = [
+  [
+    /abacus|pre-?school|tuition|educational|academy|maths training/i,
+    "Education",
+  ],
+  [
+    /ice cream|café|coffee shop|restaurant|pizza|tea cafe|milk parlour/i,
+    "Food & Beverage",
+  ],
+  [
+    /diagnostic|pathology|fitness centre|beauty salon|healthcare/i,
+    "Health & Wellness",
+  ],
+  [/apparel|eyewear|jewellery|retail store/i, "Retail"],
+  [/laundry|courier|car wash|logistics/i, "Services"],
+];
+function organizations($: CheerioAPI) {
+  const objects: Record<string, unknown>[] = [];
+  const visit = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(visit);
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (o["@graph"]) visit(o["@graph"]);
+      if (
+        [o["@type"]]
+          .flat()
+          .some((t) =>
+            /^(Organization|Corporation|LocalBusiness|EducationalOrganization)$/.test(
+              String(t),
+            ),
+          )
+      )
+        objects.push(o);
+    }
+  };
+  $("script[type='application/ld+json']").each((_, s) => {
+    try {
+      visit(JSON.parse($(s).text()));
+    } catch {
+      /* malformed publisher markup */
+    }
+  });
+  return objects;
+}
+export function extract(
+  body: string,
+  url: string,
+  lead: Lead,
+): { evidence?: Evidence; reason?: string } {
+  const $ = load(body);
+  const org = organizations($).find((o) => {
+    try {
+      return (
+        typeof o.url === "string" &&
+        hostKey(new URL(o.url, url).href) === hostKey(url)
+      );
+    } catch {
+      return false;
+    }
+  });
+  const site = clean(
+    String(
+      org?.name ?? $("meta[property='og:site_name']").attr("content") ?? "",
+    ),
+  ).replace(/\s+(?:India\s+)?(?:Pvt\.?\s*Ltd\.?|Private Limited)$/i, "");
+  $("script,style,noscript,nav,footer,header,form,aside").remove();
+  const text = clean($("main").text() || $("body").text());
+  const name = lead.official && lead.name ? lead.name : site;
+  if (
+    !name ||
+    name.length > 160 ||
+    nameKey(name).length < 2 ||
+    !nameKey(text + " " + $("title").text()).includes(nameKey(name))
+  )
+    return { reason: "Brand identity not established" };
+  // For unendorsed search results require a same-domain publisher declaration and branded hostname.
+  if (
+    !lead.official &&
+    (!org ||
+      !nameKey(hostKey(url).split(".")[0]).includes(nameKey(name).slice(0, 5)))
+  )
+    return { reason: "Official ownership not established" };
+  if (!lead.official && lead.name && nameKey(lead.name) !== nameKey(name))
+    return { reason: "Candidate and publisher names differ" };
+  if (
+    /franchise directory|compare franchises|franchise opportunities from multiple brands/i.test(
+      $("title").text(),
+    )
+  )
+    return { reason: "Directory is discovery evidence only" };
+  const parts = $("h1,h2,h3,h4,p,li,button,td")
+    .toArray()
+    .map((e) => clean($(e).text()))
+    .filter((t) => t && t.length < 900);
+  // A brand can operate through an Indian master franchisee while declining
+  // applications. Accept a direct present-tense statement about this brand.
+  const canonical = (s: string) =>
+    s.normalize("NFKC").replace(/[‘’]/g, "'").replace(/[®™]/g, "");
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const master = new RegExp(
+    "\\b(?:is|acts as) (?:the |an? )(?:exclusive |sole )?master franchisee (?:of|for) " +
+      escape(canonical(name)) +
+      " in India\\b",
+    "i",
+  );
+  const relationship = parts.find(
+    (t) =>
+      master.test(canonical(t)) &&
+      !/\b(?:if|whether|formerly|terminated|expired|ended|no longer|will be|plans? to|claims?|fake|fraud|alleged)\b|[?]/i.test(
+        t,
+      ),
+  );
+  if (relationship) {
+    const sector =
+      lead.category ??
+      industries.find(([re]) => re.test(name + " " + text))?.[1];
+    if (!sector) return { reason: "Industry needs review" };
+    return {
+      evidence: {
+        url,
+        programme: name + " documents an Indian master franchisee.",
+        profile: {
+          name,
+          category: sector,
+          website: lead.slug ? undefined : new URL(url).origin + "/",
+          description:
+            name + " identifies a master franchisee for its Indian operations.",
+          models: [{ name: "Master franchise", source: url }],
+        },
+      },
+    };
+  }
+  // Operator statements, including proposed agreements, are not offers to applicants.
+  const offerParts = parts.filter((t) => !/\bmaster franchisee\b/i.test(t));
+  const regionalOffer = offerParts.find((part) => {
+    if (
+      !nameKey(part).includes(nameKey(name)) ||
+      !/we(?:['’]re| are) opening .{1,90}franchise partners? across /i.test(
+        part,
+      ) ||
+      /\b(?:plans?|might|previously|formerly|withdrawn|considering)\b|[?]/i.test(
+        part,
+      )
+    )
+      return false;
+    const region =
+      part.split(/franchise partners? across /i)[1]?.split(/[.!?]/)[0] ?? "";
+    return (
+      states.filter((state) =>
+        new RegExp("\\b" + state + "\\b", "i").test(region),
+      ).length >= 2
+    );
+  });
+  const offer =
+    regionalOffer ??
+    offerParts.find((t) =>
+      /\b(?:start|apply for|become|join|offer(?:s|ing)?|operate|open)\b.{0,65}\bfranchis(?:e|ee|ing|es)\b|\bfranchise (?:partner|opportunit(?:y|ies)|application|programme|program)\b/i.test(
+        t,
+      ),
+    );
+  const ownsProgramme = offerParts.some(
+    (t) =>
+      /\b(?:our franchise (?:network|program|partner|team)|become (?:a|our) franchise (?:partner|owner)|apply for (?:a |our )?franchise|start your (?:[a-z -]{1,35} )?franchise)\b/i.test(
+        t,
+      ) ||
+      (nameKey(t).includes(nameKey(name)) && /franchis/i.test(t)),
+  );
+  if (
+    !ownsProgramme ||
+    !offer ||
+    (!regionalOffer &&
+      !offerParts.some((t) => /\bIndia\b/i.test(t) && /franchis/i.test(t))) ||
+    /\b(?:no longer|do not|does not|don't|doesn't|never) (?:currently )?(?:offer|provide|grant|sell) (?:any )?franchis/i.test(
+      text,
+    )
+  )
+    return { reason: "Explicit Indian franchise programme not established" };
+  const category =
+    lead.category ??
+    industries.find(([re]) =>
+      re.test(
+        name +
+          " " +
+          offer +
+          " " +
+          $("title").text() +
+          " " +
+          parts.filter((t) => /franchis/i.test(t)).join(" "),
+      ),
+    )?.[1];
+  if (!category) return { reason: "Industry needs review" };
+  const structured = modelTables($, url);
+  const models = [
+    ...structured,
+    ...[
+      ...new Set(
+        parts.filter((t) =>
+          /^(unit|master|area|multi.unit|single.unit|kiosk|home.based) franchise(?: model)?$/i.test(
+            t,
+          ),
+        ),
+      ),
+    ]
+      .filter(
+        (n) =>
+          !structured.some((m) => m.name.toLowerCase() === n.toLowerCase()),
+      )
+      .map((name) => ({ name, source: url })),
+  ];
+  const location = org?.foundingLocation;
+  const origin =
+    location &&
+    typeof location === "object" &&
+    "name" in location &&
+    typeof location.name === "string"
+      ? location.name
+      : undefined;
+  const subcategory = parts.some((t) =>
+    /abacus (?:education|learning|training|franchise)/i.test(t),
+  )
+    ? "Abacus education"
+    : undefined;
+  const profile = {
+    name,
+    ...(subcategory ? { subcategory } : {}),
+    website: lead.slug && lead.url ? undefined : new URL(url).origin + "/",
+    category,
+    description: name + " documents a franchise programme in India.",
+    ...(models.length ? { models } : {}),
+    ...(origin ? { origin } : {}),
+  };
+  return {
+    evidence: {
+      url,
+      programme: offer.split(/\s+/).slice(0, 18).join(" "),
+      profile,
+      geography: geography($, url),
+    },
+  };
+}

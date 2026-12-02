@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+supabase/.temp/
+supabase/.branches/
+# Local research exports and developer credentials
+/data/existing-brand-identities.csv
+/.aws/
+/.codex/
+/.agents/

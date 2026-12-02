@@ -1,0 +1,19 @@
+project_id = "franchise-atlas"
+[api]
+port = 55421
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+[db]
+port = 55422
+shadow_port = 55420
+major_version = 15
+[db.seed]
+enabled = false
+[studio]
+port = 55423
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = false
+[analytics]
+enabled = false
