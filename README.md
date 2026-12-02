@@ -57,6 +57,10 @@ Visitors can compare up to three published profiles. Selections persist in the b
 
 ## Deploy to Vercel
 
+For an existing populated local database, create an empty hosted Supabase project and migrate the existing roles, schema and data, including the private collector tables, Auth identities, preview rows and migration history. Rehearse the transfer and compare table counts, anonymous directory access and admin access before changing the website connection. Local recovery archives in `backups/` contain private records. Keep a separate private copy off this computer. [Supabase migration and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+
+For a fresh installation with only the bundled launch catalogue, follow steps 1 and 2. Once a populated database has been migrated, continue at step 3.
+
 1. Create a hosted Supabase project. From this checkout, run `npx supabase login`, `npx supabase link --project-ref YOUR_PROJECT_REF` and `npx supabase db push`. Inspect the target project before applying migrations.
 2. Set the hosted project URL and keys in your local operator environment, run `npm run catalog:load`, and provision an editor as above. Keep the service-role key in that operator environment. The running website uses the publishable key with row-level security and authenticated editor sessions.
 3. Import this repository into Vercel. Select the Next.js framework preset, use the repository root, npm and Node 22 or 24. Use `npm run build` for the build command. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL` to their production values before building. Use a separate Supabase project for deployment previews that need write access.

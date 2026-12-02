@@ -10,3 +10,6 @@ supabase/.branches/
 /.aws/
 /.codex/
 /.agents/
+
+# Private PostgreSQL recovery archives
+/backups/
