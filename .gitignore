@@ -7,9 +7,15 @@ supabase/.temp/
 supabase/.branches/
 # Local research exports and developer credentials
 /data/existing-brand-identities.csv
+/data/franchise-review-research.csv
 /.aws/
 /.codex/
 /.agents/
+
+# Local design references and source images
+/FranchiseDekho franchise discovery homepage.png
+/FranchiseDekho_image_pack/
+/FranchiseDekho_image_pack.zip
 
 # Private PostgreSQL recovery archives
 /backups/

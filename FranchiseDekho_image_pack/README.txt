@@ -1,1 +1,0 @@
-FranchiseDekho original generated visual assets. Use WebP on the website and PNG as masters. Category assets have transparent backgrounds; use object-fit: contain. Hero photos are illustrative fictional business scenes, not photographs of actual listed brands; apply diagonal masks in CSS and use object-fit: cover. Keep existing database categories and counts.
