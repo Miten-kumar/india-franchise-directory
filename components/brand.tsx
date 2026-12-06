@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { BrandLogo } from "@/components/brand-logo";
 import {
   BookOpen,
   BriefcaseBusiness,
@@ -13,7 +15,8 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { CoverImage } from "./cover-image";
-import { brandCover, defaultCover } from "@/lib/covers";
+import { categoryArt } from "@/lib/category-art";
+import { brandCover, placeholderCover } from "@/lib/covers";
 import Link from "next/link";
 import {
   categories,
@@ -32,22 +35,39 @@ export const catIcons = [
   BriefcaseBusiness,
   Ellipsis,
 ];
-export function CategoryTiles() {
+const brandCount = new Intl.NumberFormat("en-IN");
+export function CategoryTiles({ counts }: { counts?: Record<string, number> }) {
   return (
     <div className="category-grid">
       {categories.map((c, i) => {
-        const Icon = catIcons[i];
+        const total = counts?.[c];
+        const art = categoryArt(c);
         return (
           <Link
             className={"cat-tile cat-" + i}
             key={c}
-            href={"/directory?category=" + encodeURIComponent(c)}
+            href={"/categories/" + slugify(c)}
           >
-            <span className="tile-icon">
-              <Icon size={23} strokeWidth={1.8} />
+            <span className="tile-art">
+              {art && (
+                <Image
+                  src={art}
+                  alt=""
+                  aria-hidden="true"
+                  width={128}
+                  height={128}
+                  sizes="(max-width: 700px) 64px, 112px"
+                />
+              )}
             </span>
-            <strong>{c}</strong>
-            <ChevronRight className="cat-chevron" size={15} />
+            <span className="tile-text">
+              <strong>{c}</strong>
+              {total !== undefined && (
+                <small>
+                  {brandCount.format(total)} {total === 1 ? "brand" : "brands"}
+                </small>
+              )}
+            </span>
           </Link>
         );
       })}
@@ -81,7 +101,7 @@ export function BrandCard({ b }: { b: CardBrand }) {
         >
           <CoverImage
             cover={brandCover(b)}
-            fallback={defaultCover(b)}
+            fallback={placeholderCover(b)}
             sizes="(max-width:700px) 95vw, 33vw"
           />
         </Link>
@@ -92,26 +112,34 @@ export function BrandCard({ b }: { b: CardBrand }) {
           <Icon size={13} />
           {b.category}
         </Link>
-        <CompareButton slug={b.slug} compact />
       </div>
       <div className="card-body">
         <span className="card-kicker">{b.subcategory || b.category}</span>
-        <h3>
+        <h3 className="brand-card-title">
+          {b.logo && <BrandLogo src={b.logo.src} size={36} />}
           <Link href={"/brands/" + b.slug}>{b.name}</Link>
         </h3>
         <div className="card-meta">
           <MapPin size={15} />
-          {b.origin || "Origin unconfirmed"}
+          {b.origin || "Origin not documented"}
         </div>
         <div className="card-invest">
           <IndianRupee size={15} />
-          {m ? investment(m) : "Investment undisclosed"}
+          {m ? investment(m) : "Investment not documented"}
         </div>
-        <div className="card-foot">
+        <div className="card-meta">
           <SourceLabel b={b} />
-          <Link aria-label={"View " + b.name} href={"/brands/" + b.slug}>
-            <ChevronRight size={17} />
+        </div>
+        <hr className="card-divider" />
+        <div className="card-foot">
+          <Link
+            className="card-explore"
+            aria-label={"View " + b.name}
+            href={"/brands/" + b.slug}
+          >
+            Explore opportunity <ChevronRight size={16} />
           </Link>
+          <CompareButton slug={b.slug} inline />
         </div>
       </div>
     </article>
@@ -125,8 +153,9 @@ export function Recent({ brands }: { brands: Brand[] }) {
           <span className={"small-mark cat-" + categories.indexOf(b.category)}>
             <CoverImage
               cover={brandCover(b)}
-              fallback={defaultCover(b)}
+              fallback={placeholderCover(b)}
               sizes="36px"
+              compact
             />
           </span>
           <span className="recent-title">
@@ -149,7 +178,7 @@ export function PreviewCard({
 }: {
   b: Pick<Brand, "slug" | "name" | "category">;
 }) {
-  const cover = defaultCover(b);
+  const cover = placeholderCover(b);
   const href = "/brands/" + b.slug;
   return (
     <article className={"brand-card cat-" + categories.indexOf(b.category)}>
@@ -167,10 +196,19 @@ export function PreviewCard({
         <h3>
           <Link href={href}>{b.name}</Link>
         </h3>
+        <p className="card-note">
+          Identity confirmed from a listed source. Franchise terms, investment
+          and territories are still being checked.
+        </p>
+        <hr className="card-divider" />
         <div className="card-foot">
-          <span>Research preview</span>
-          <Link href={href} aria-label={"View " + b.name}>
-            <ChevronRight size={17} />
+          <span className="subtle">Research preview</span>
+          <Link
+            className="card-explore"
+            href={href}
+            aria-label={"View " + b.name}
+          >
+            View preview <ChevronRight size={16} />
           </Link>
         </div>
       </div>

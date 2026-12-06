@@ -6,6 +6,28 @@ import { geography } from "./geography";
 import { modelTables } from "./models";
 import { nameKey } from "./identity";
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const modelOperators: Record<string, string> = {
+  fofo: "partner",
+  foco: "company",
+  fico: "company",
+  cofo: "partner",
+};
+
+function modelLabel(label: string) {
+  if (
+    /^(?:(?:unit|master|area|multi.unit|single.unit|kiosk|home.based) franchise(?: model)?|(?:FOFO|FOCO|FICO|COFO)(?: (?:franchise|model))?)$/i.test(label)
+  ) {
+    return label;
+  }
+  const qualified =
+    /^((FOFO|FOCO|FICO|COFO)(?: (?:franchise|model))?) \((company|partner) operated\)$/i.exec(label);
+  if (!qualified) return undefined;
+  const [, name, acronym, operator] = qualified;
+  return modelOperators[acronym.toLowerCase()] === operator.toLowerCase()
+    ? name
+    : undefined;
+}
+
 const industries: [RegExp, Category][] = [
   [
     /abacus|pre-?school|tuition|educational|academy|maths training/i,
@@ -202,11 +224,7 @@ export function extract(
     ...structured,
     ...[
       ...new Set(
-        parts.filter((t) =>
-          /^(unit|master|area|multi.unit|single.unit|kiosk|home.based) franchise(?: model)?$/i.test(
-            t,
-          ),
-        ),
+        parts.map(modelLabel).filter((label): label is string => label !== undefined),
       ),
     ]
       .filter(

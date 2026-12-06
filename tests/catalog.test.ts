@@ -65,6 +65,12 @@ test("unknown budgets require opt-in; known budgets match a documented model", (
   assert.equal(matches(unknown, { budget: "500000" }), false);
   assert.ok(matches(unknown, { budget: "500000", unknown: "1" }));
 });
+test("Tea Time's unit package remains visible with unknown total setup cost", () => {
+  const teaTime = brands.find((b) => b.slug === "tea-time")!;
+  assert.match(teaTime.description, /₹5 lakh unit package/);
+  assert.equal(matches(teaTime, { budget: "500000" }), false);
+  assert.ok(matches(teaTime, { budget: "500000", unknown: "1" }));
+});
 test("CSV handles quoted values, duplicates, invalid rows, and incomplete sources", () => {
   const head = "name,category,website,description\n",
     row = 'Test Brand,Services,https://example.com,"A, B"';

@@ -6,12 +6,23 @@ import { categories, states } from "../../lib/catalog";
 import {
   connect,
   dbSeeds,
+  alternativeProgrammeSeeds,
+  attachProgrammeIdentities,
+  uncheckedProgrammeSeeds,
   enqueue,
+  hash,
   identities,
+  leadKey,
   record,
+  recordDraftChecks,
+  programmeHistory,
+  taskKey,
   nextWave,
   nextWake,
+  type DraftCheck,
 } from "./store";
+import { match } from "./identity";
+import { freshProgrammes, programmeKey, programmes } from "./programmes";
 import { perform, seeds, sourceNames } from "./sources";
 import {
   envInt,
@@ -23,13 +34,16 @@ import {
   hostKey,
 } from "./http";
 import { readFile } from "node:fs/promises";
-import type { Category, Result, Task } from "./types";
+import type { Category, Identity, Result, Task } from "./types";
 const log = (event: string, details: object = {}) =>
   console.log(JSON.stringify({ event, ...details }));
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     source: { type: "string" },
+    input: { type: "string" },
+    target: { type: "string" },
+    "queue-only": { type: "boolean" },
     state: { type: "string" },
     category: { type: "string" },
     city: { type: "string" },
@@ -43,6 +57,7 @@ const { values: a, positionals } = parseArgs({
   },
 });
 const command = positionals[0] ?? "collect";
+const targetSources = ["alternatives", "unchecked", "directory", "labs", "association", "nsi", "wikidata", "official", "operators", "regional"];
 if (
   positionals.length > 1 ||
   ![
@@ -59,6 +74,11 @@ if (
 )
   throw Error("Unknown collector command");
 const dry = command === "dry-run";
+if (a.input && !["collect", "verify", "enrich", "dry-run"].includes(command))
+  throw Error("Use --input with collect, verify, enrich or dry-run");
+const queueOnly = a["queue-only"] ?? false;
+if (queueOnly && (command !== "collect" || !a.input || a.source))
+  throw Error("Use --queue-only with collect and an explicit --input batch");
 const limit = Number(a.limit ?? (dry ? 10 : Infinity));
 if (!(limit === Infinity || (Number.isSafeInteger(limit) && limit > 0)))
   throw Error("--limit must be positive");
@@ -71,11 +91,14 @@ function budget(value: string | undefined, fallback: number) {
 const requestedBudget =
   a["max-search-requests"] ?? process.env.COLLECTOR_SEARCH_BUDGET;
 const searchBudget = budget(requestedBudget, 0);
+const target = a.target ? budget(a.target, 0) : undefined;
+if (a.target && (!target || command !== "worker"))
+  throw Error("Use a positive --target only with worker");
 const seconds = budget(
   a["max-seconds"] ?? process.env.COLLECTOR_MAX_SECONDS,
   0,
 );
-const concurrency = envInt("COLLECTOR_CONCURRENCY", 3, 1, 12),
+const concurrency = envInt("COLLECTOR_CONCURRENCY", 3, 1, 48),
   maxAttempts = envInt("COLLECTOR_ATTEMPTS", 3, 1, 10);
 let stopping = false;
 for (const sig of ["SIGTERM", "SIGINT"])
@@ -85,12 +108,49 @@ for (const sig of ["SIGTERM", "SIGINT"])
 const searchEnabled =
   !!process.env.BRAVE_SEARCH_API_KEY &&
   process.env.COLLECTOR_SEARCH_STORAGE === "allowed";
-async function summary(db: pg.Client, id?: string) {
-  const counts = (
+
+function draftCheck(
+  job: { key: string; payload: Task; attempts: number },
+  outcome: { result?: Result; error?: Error; hold?: Date },
+  identities: Identity[],
+): DraftCheck | undefined {
+  const { key, payload: task, attempts } = job;
+  const { error, result, hold } = outcome;
+  const lead = task.lead;
+  if (
+    hold || !task.existingDraft || task.kind !== "official" || !lead?.slug ||
+    result?.evidence || result?.leads?.length || result?.tasks?.length ||
+    (error instanceof Temporary && error.delay > 0)
+  ) return;
+
+  const terminal = !error || error instanceof Stop;
+  if (terminal && match(lead, identities).slug !== lead.slug) return;
+  const reason = error?.message ?? result?.reason ?? "Missing first-party Indian franchise evidence";
+  const status = !error ? "done" : error instanceof Stop ? "blocked" : attempts + 1 >= maxAttempts ? "failed" : "pending";
+  const retry = error ? 1000 * 2 ** attempts : 0;
+  const events: DraftCheck["events"] = [];
+  if (error) {
+    events.push({ event: "source_failure", details: { kind: task.kind, url: task.url ?? lead.url, error: reason, status } });
+  }
+  if (terminal) {
+    events.push({ event: "unverified", details: { name: lead.name, url: lead.url, slug: lead.slug, reason, matches: [] } });
+  }
+  return { key, lead: terminal ? lead : undefined, status, error: error?.message, retry, reason, events };
+}
+
+async function catalogueCounts(db: pg.Client) {
+  return (
     await db.query(
-      "select count(*)::int total_database_count,count(*) filter(where status='draft')::int drafts,count(*) filter(where status='published')::int published from public.brands",
+      `select count(*)::int total_database_count,count(*) filter(where status='draft')::int drafts,
+        count(*) filter(where status='published')::int published,
+        count(*) filter(where status='published' and (reviewed or confirmation is not null))::int verified_published
+        from public.brands`,
     )
   ).rows[0];
+}
+
+async function summary(db: pg.Client, id?: string) {
+  const counts = await catalogueCounts(db);
   if (command === "status") {
     const leads = (
       await db.query(`select count(*)::int stored_leads,count(distinct lower(trim(name)))::int distinct_name_spellings,
@@ -171,7 +231,8 @@ async function summary(db: pg.Client, id?: string) {
   log("summary", { ...counts, run, tasks, events, observations, dry_run: dry });
 }
 async function execute(db: pg.Client) {
-  const lock = (await db.query("select pg_try_advisory_lock(731905,772) ok"))
+  const lockKey = queueOnly ? 774 : 772;
+  const lock = (await db.query("select pg_try_advisory_lock(731905,$1) ok", [lockKey]))
     .rows[0].ok;
   if (!lock) throw Error("Another collector is active");
   refreshPolicies();
@@ -179,14 +240,25 @@ async function execute(db: pg.Client) {
   try {
     await db.query("begin");
     outer = true;
+    const input = a.input && await readFile(a.input, "utf8");
+    const inputTasks = input ? programmes(JSON.parse(input)) : [];
     let mode = dry || command === "worker" ? "collect" : command,
       id: string;
     let filters = {
-      sources: a.source?.split(",") ?? [
+      sources: a.source?.split(",") ?? (a.input ? [] : target ? [
+        ...targetSources,
+        ...(searchEnabled && searchBudget > 0 ? ["search"] : []),
+      ] : [
         ...sourceNames.filter(
-          (s) => s !== "search" || (searchEnabled && searchBudget > 0),
+          (s) =>
+            s !== "drafts" &&
+            s !== "alternatives" &&
+            s !== "unchecked" &&
+            (s !== "search" || (searchEnabled && searchBudget > 0)),
         ),
-      ],
+      ]),
+      input: input ? hash(input) : undefined,
+      publicationTarget: target ? true : undefined,
       state: a.state,
       city: a.city,
       terms: a.term,
@@ -215,22 +287,37 @@ async function execute(db: pg.Client) {
       throw Error("--term requires search and a phrase of 1–160 characters");
     if (filters.sources.includes("search") && !searchEnabled && !dry)
       throw Error("Search requires a Brave key and storage entitlement");
+    if (filters.sources.some((s) => ["alternatives", "unchecked"].includes(s)) && !["collect", "enrich", "verify", "resume"].includes(mode))
+      throw Error("Use sources alternatives or unchecked with collect, enrich or verify");
     const pending =
       command === "resume" || command === "worker"
         ? (
             await db.query(
-              `select * from private.collection_runs where
- ($1::uuid is null or id=$1) and ($3::jsonb is null or (mode='collect' and options=$3)) and (status in ('paused','running') or ($2 and status='partial')) order by started_at desc limit 1`,
+              `select r.* from private.collection_runs r where
+ ($1::uuid is null or r.id=$1)
+ and r.mode in ('collect','discover','enrich','verify','deduplicate')
+ and ($3::jsonb is null or (r.mode='collect' and r.options=$3) or ($4 and
+  r.mode in ('collect','enrich','verify') and (r.options?'input' or r.options @> '{"publicationTarget":true}'::jsonb
+   or r.options->'sources' ?| array['alternatives','unchecked'])))
+ and (r.status in ('paused','running') or ($2 and r.status='partial'))
+ and (not $4 or exists (select 1 from private.collection_tasks t where t.run_id=r.id
+  and t.status='pending' and t.available_at<=clock_timestamp()
+  and (t.payload->>'kind'<>'search' or r.search_requests<r.search_budget)))
+ order by case when $4 then r.started_at end, r.started_at desc limit 1`,
               [
                 a.run ?? null,
                 a.retry ?? false,
                 command === "worker" ? filters : null,
+                Boolean(target),
               ],
             )
           ).rows[0]
         : null;
     if (command === "resume" && !pending)
       throw Error("No resumable run (use --retry for exhausted failures)");
+    const incrementalSources = ["alternatives", "unchecked"];
+    const needsHistory = (selection: typeof filters) => target || selection.input || selection.sources.some((s) => incrementalSources.includes(s));
+    let history: Awaited<ReturnType<typeof programmeHistory>> | undefined;
     if (pending) {
       id = pending.id;
       mode = pending.mode;
@@ -255,35 +342,52 @@ async function execute(db: pg.Client) {
         [id],
       );
     } else {
+      if (needsHistory(filters)) {
+        await db.query("select pg_advisory_xact_lock(731905,775)");
+        history = await programmeHistory(db);
+      }
+      const alternatives = filters.sources.includes("alternatives")
+        ? await alternativeProgrammeSeeds(db, filters.category)
+        : [];
+      const unchecked = filters.sources.includes("unchecked")
+        ? await uncheckedProgrammeSeeds(db, filters.category)
+        : [];
+      const importedProgrammes = await attachProgrammeIdentities(db, inputTasks);
+      const candidates = [...alternatives, ...importedProgrammes, ...unchecked];
+      const programmes = history ? freshProgrammes(candidates, history.attempted, history.restrictedHosts) : [];
+      const discovery = ["collect", "discover"].includes(mode)
+        ? seeds(filters.sources, filters.state, filters.category, filters.city, filters.terms).map((t) =>
+            mode === "discover" && t.kind === "official" ? { ...t, kind: "match" as const } : t,
+          )
+        : ["verify", "enrich"].includes(mode)
+          ? seeds(filters.sources.filter((s) => ["official", "operators", "regional"].includes(s)), filters.state, filters.category)
+          : [];
+      const fromDB = await dbSeeds(db, mode, filters.sources, filters.category);
+      const discoveryTasks = target && history
+        ? freshProgrammes(discovery, history.attempted, history.restrictedHosts)
+        : discovery;
+      const allTasks = [...programmes, ...discoveryTasks, ...fromDB];
+      const scheduled = history?.scheduled;
+      const tasks = target && scheduled ? allTasks.filter((task) => !scheduled.has(taskKey(task))) : allTasks;
+      if (!tasks.length && (queueOnly || (target && !filters.cities))) {
+        log("awaiting_new_evidence", { target, ...await catalogueCounts(db) });
+        return;
+      }
       id = (
         await db.query(
           "insert into private.collection_runs(mode,options,search_budget) values($1,$2,$3) returning id",
           [mode, filters, dry ? 0 : searchBudget],
         )
       ).rows[0].id;
-      const discovery = ["collect", "discover"].includes(mode)
-        ? seeds(
-            filters.sources,
-            filters.state,
-            filters.category,
-            filters.city,
-            filters.terms,
-          ).map((t) =>
-            mode === "discover" && t.kind === "official"
-              ? { ...t, kind: "match" as const }
-              : t,
-          )
-        : ["verify", "enrich"].includes(mode)
-          ? seeds(
-              filters.sources.filter((s) =>
-                ["official", "operators", "regional"].includes(s),
-              ),
-              filters.state,
-              filters.category,
-            )
-          : [];
-      const fromDB = await dbSeeds(db, mode, filters.sources, filters.category);
-      await enqueue(db, id, [...discovery, ...fromDB]);
+      await enqueue(db, id, tasks);
+      if (history) {
+        log("fresh_programmes", {
+          run: id,
+          candidates: candidates.length,
+          queued: tasks.length,
+          searched: [...new Set(inputTasks.flatMap((task) => task.searched ?? []))].sort(),
+        });
+      }
       if (filters.cities && ["collect", "discover"].includes(mode)) {
         for (const [state, cities] of Object.entries(cityIndex)) {
           if (filters.state && filters.state !== state) continue;
@@ -307,11 +411,17 @@ async function execute(db: pg.Client) {
         }
       }
     }
+    if (queueOnly) await db.query("update private.collection_runs set status='paused' where id=$1", [id]);
     if (!dry) {
       await db.query("commit");
       outer = false;
     }
+    if (queueOnly) {
+      await summary(db, id);
+      return;
+    }
     log("started", { run: id, mode, sources: filters.sources, dry_run: dry });
+    if (!history && needsHistory(filters)) history = await programmeHistory(db);
     let rows = await identities(db),
       processed = 0;
     const searchLookup =
@@ -343,27 +453,29 @@ async function execute(db: pg.Client) {
         }
         break;
       }
+      const hosts = jobs.map(({ payload: t }) => {
+        if (t.kind === "match") return undefined;
+        const url = t.url ?? t.lead?.url ?? (
+          t.kind === "search" ? "https://api.search.brave.com" :
+          t.kind === "wikidata" ? "https://query.wikidata.org" : undefined
+        );
+        return url && hostKey(url);
+      });
+      const holds = new Map<string, Date>();
+      const domains = [...new Set(hosts.filter((host) => host !== undefined))];
+      if (domains.length) {
+        const { rows } = await db.query<{ host: string; until_time: Date }>(
+          "select host,until_time from private.collection_backoff where host=any($1::text[]) and until_time>clock_timestamp()",
+          [domains],
+        );
+        for (const { host, until_time } of rows) holds.set(host, until_time);
+      }
       const results = await Promise.all(
-        jobs.map(async (j) => {
+        jobs.map(async (j, index) => {
           const t: Task = j.payload;
-          const raw =
-            t.url ??
-            t.lead?.url ??
-            (t.kind === "search"
-              ? "https://api.search.brave.com"
-              : t.kind === "wikidata"
-                ? "https://query.wikidata.org"
-                : undefined);
-          if (raw && t.kind !== "match") {
-            const host = hostKey(raw);
-            const hold = (
-              await db.query(
-                "select until_time from private.collection_backoff where host=$1 and until_time>clock_timestamp()",
-                [host],
-              )
-            ).rows[0];
-            if (hold) return { hold: hold.until_time as Date };
-          }
+          const host = hosts[index];
+          const hold = host && holds.get(host);
+          if (hold) return { hold };
 
           try {
             if (t.kind === "search") {
@@ -387,6 +499,19 @@ async function execute(db: pg.Client) {
           }
         }),
       );
+      const batch = new Map<string, DraftCheck>();
+      const recordedLeads = new Set<string>();
+      if (!dry) {
+        for (const [index, job] of jobs.entries()) {
+          const check = draftCheck(job, results[index], rows);
+          if (!check) continue;
+          const identity = check.lead && leadKey(check.lead);
+          if (identity && recordedLeads.has(identity)) continue;
+          if (identity) recordedLeads.add(identity);
+          batch.set(check.key, check);
+        }
+      }
+      await recordDraftChecks(db, id, [...batch.values()]);
       for (let i = 0; i < jobs.length; i++) {
         const { key, payload, attempts } = jobs[i],
           { error, result, hold } = results[i];
@@ -398,6 +523,11 @@ async function execute(db: pg.Client) {
           continue;
         }
         processed++;
+        const recorded = batch.get(key);
+        if (recorded) {
+          recorded.events.forEach(({ event, details }) => log(event, details));
+          continue;
+        }
         if (!dry) await db.query("begin");
         else await db.query("savepoint collection_item");
         try {
@@ -454,6 +584,8 @@ async function execute(db: pg.Client) {
               );
           } else {
             if (result?.evidence && !dry && mode !== "discover") {
+              // Keep the identity snapshot current while the publisher stages and publishes approved profiles.
+              await db.query("select pg_advisory_xact_lock(731905,773)");
               await db.query("select private.collector_lock_identities()");
               rows = await identities(db);
             }
@@ -467,22 +599,40 @@ async function execute(db: pg.Client) {
               searchLookup,
             );
             events = saved.events;
-            await enqueue(db, id, saved.children);
+            const freshChildren = history
+              ? freshProgrammes(saved.children, history.attempted, history.restrictedHosts)
+              : saved.children;
+            const children = target && history
+              ? freshChildren.filter((task) => !history.scheduled.has(taskKey(task)))
+              : freshChildren;
+            await enqueue(db, id, children);
+            if (target && history) {
+              for (const child of children) {
+                history.scheduled.add(taskKey(child));
+                const key = child.kind === "official" ? programmeKey(child.url ?? child.lead?.url) : undefined;
+                if (key) history.attempted.add(key);
+              }
+            }
           }
-          for (const e of events) {
+          if (!dry && events.length) {
             await db.query(
-              dry
-                ? "insert into private.collection_audit(id,run_id,task_key,event,details) overriding system value values((select coalesce(min(id),0)-1 from private.collection_audit where id<0),$1,$2,$3,$4)"
-                : "insert into private.collection_audit(run_id,task_key,event,details) values($1,$2,$3,$4)",
-              [id, key, e.event, e.details],
+              `insert into private.collection_audit(run_id,task_key,event,details)
+               select $1,$2,event,details from jsonb_to_recordset($3) as x(event text,details jsonb)`,
+              [id, key, JSON.stringify(events)],
             );
-            log(e.event, e.details);
+          } else if (dry) {
+            for (const e of events)
+              await db.query(
+                "insert into private.collection_audit(id,run_id,task_key,event,details) overriding system value values((select coalesce(min(id),0)-1 from private.collection_audit where id<0),$1,$2,$3,$4)",
+                [id, key, e.event, e.details],
+              );
           }
           await db.query(
             "update private.collection_tasks set status=$3,attempts=attempts+1,error=$4,available_at=clock_timestamp()+$5*interval '1 millisecond' where run_id=$1 and key=$2",
             [id, key, status, error?.message ?? null, retry],
           );
           await db.query(dry ? "release savepoint collection_item" : "commit");
+          for (const e of events) log(e.event, e.details);
           if (events.some((e) => e.event === "created"))
             rows = await identities(db);
         } catch (e) {
@@ -512,9 +662,46 @@ async function execute(db: pg.Client) {
     await summary(db, id);
   } finally {
     if (outer) await db.query("rollback");
-    await db.query("select pg_advisory_unlock(731905,772)");
+    await db.query("select pg_advisory_unlock(731905,$1)", [lockKey]);
   }
 }
+async function runCycle() {
+  const db = await connect();
+  let connectionError: Error | undefined;
+  db.on("error", (error) => { connectionError = error; });
+  try {
+    if (command === "status") {
+      const latest =
+        a.run ??
+        (
+          await db.query(
+            "select id from private.collection_runs order by started_at desc limit 1",
+          )
+        ).rows[0]?.id;
+      await summary(db, latest);
+      return true;
+    }
+    const counts = target ? await catalogueCounts(db) : undefined;
+    if (target && counts && counts.verified_published >= target) {
+      log("publication_target_met", { target, ...counts });
+      return true;
+    }
+    await execute(db);
+    return false;
+  } catch (error) {
+    throw connectionError ?? error;
+  } finally {
+    await db.end();
+  }
+}
+
+function databaseConnectionLost(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  const { code = "" } = error as Error & { code?: string };
+  return /^(08[A-Z0-9]{3}|57P0[123]|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EPIPE|ETIMEDOUT|EAI_AGAIN)$/.test(code) ||
+    /connection terminated|timeout expired|query read timeout/i.test(error.message);
+}
+
 async function main() {
   if (process.env.COLLECTOR_POLICY_FILE) {
     const policies: typeof reviewedTerms = JSON.parse(
@@ -530,27 +717,24 @@ async function main() {
       reviewedTerms[hostKey(u.href)] = { ...p, path: u.pathname };
     }
   }
-  const db = await connect();
-  try {
-    if (command === "status") {
-      const latest =
-        a.run ??
-        (
-          await db.query(
-            "select id from private.collection_runs order by started_at desc limit 1",
-          )
-        ).rows[0]?.id;
-      await summary(db, latest);
-      return;
+  if (command !== "worker") {
+    await runCycle();
+    return;
+  }
+  const interval = envInt("COLLECTOR_INTERVAL_SECONDS", 3600, 5, 604800);
+  let retrySeconds = 5;
+  while (!stopping) {
+    let waitSeconds = interval;
+    try {
+      if (await runCycle()) return;
+      retrySeconds = 5;
+    } catch (error) {
+      if (!databaseConnectionLost(error)) throw error;
+      waitSeconds = retrySeconds;
+      retrySeconds = Math.min(60, retrySeconds * 2);
+      log("database_reconnect", { delay_seconds: waitSeconds });
     }
-    do {
-      await execute(db);
-      if (command !== "worker" || stopping) break;
-      const interval = envInt("COLLECTOR_INTERVAL_SECONDS", 3600, 5, 604800);
-      for (let i = 0; i < interval && !stopping; i++) await sleep(1000);
-    } while (!stopping);
-  } finally {
-    await db.end();
+    for (let i = 0; i < waitSeconds && !stopping; i++) await sleep(1000);
   }
 }
 main().catch((e) => {

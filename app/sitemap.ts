@@ -1,29 +1,46 @@
+import { investmentBands } from "@/lib/investment";
+import { matches } from "@/lib/catalog";
 import type { MetadataRoute } from "next";
-import { listBrands, listPreviewIdentities } from "@/lib/db";
+import { listBrands } from "@/lib/db";
 import { siteUrl, slugify } from "@/lib/catalog";
+import { catalogueSummary } from "@/lib/public-dashboard";
 import { geography, locationPath } from "@/lib/geo";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [brands, previews] = await Promise.all([
+  const [brands, summary] = await Promise.all([
     listBrands(),
-    listPreviewIdentities(),
+    catalogueSummary(),
   ]);
-  const visible = [...brands, ...previews];
   const paths = [
     "/",
+    "/about",
+    "/contact",
+    "/privacy",
     "/directory",
     "/booking",
-    ...[...new Set(visible.map((b) => b.category))].map(
+    "/calculators",
+    ...investmentBands
+      .filter((band) =>
+        brands.some((b) => matches(b, { investment: band.value })),
+      )
+      .map((band) => "/investment/" + band.value),
+    ...[...new Set(brands.map((b) => b.category))].map(
       (c) => "/categories/" + slugify(c),
     ),
   ];
-  for (const [s, cities] of geography(brands)) {
+  const areas = geography(brands);
+  for (const { state, city } of summary.locations) {
+    const cities = areas.get(state) ?? new Set<string>();
+    cities.add(city);
+    areas.set(state, cities);
+  }
+  for (const [s, cities] of areas) {
     paths.push(locationPath(s));
     for (const c of cities) paths.push(locationPath(s, c));
   }
   return [
     ...paths.map((p) => ({ url: siteUrl + p })),
-    ...visible.map((b) => ({
+    ...brands.map((b) => ({
       url: siteUrl + "/brands/" + b.slug,
       lastModified: new Date(b.updated),
     })),

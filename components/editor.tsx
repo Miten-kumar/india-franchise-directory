@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { saveProfile } from "@/app/actions";
 import { categories, states, slugify, type Brand } from "@/lib/catalog";
 import { CopyLink, Feedback } from "./forms";
-type Group = "sources" | "models" | "locations" | "territories";
+type Group = "aliases" | "sources" | "models" | "locations" | "territories";
 type Entry = Record<string, string | number | undefined>;
 type Field = {
   key: string;
@@ -15,6 +15,10 @@ type Field = {
   required?: boolean;
 };
 const definition: Record<Group, Field[]> = {
+  aliases: [
+    { key: "name", label: "Documented alternative brand name", required: true },
+    { key: "source", label: "Alias evidence URL", type: "url", required: true },
+  ],
   sources: [
     { key: "label", label: "Claims supported", required: true },
     { key: "url", label: "Official source URL", type: "url", required: true },
@@ -29,6 +33,14 @@ const definition: Record<Group, Field[]> = {
     { key: "royalty", label: "Royalty terms" },
     { key: "area", label: "Property size" },
     { key: "staff", label: "Staffing" },
+    { key: "type", label: "Ownership and operations model", options: ["fofo","foco","cofo","coco"] },
+    { key: "setupInteriors", label: "Setup and interiors (₹)", type: "number" },
+    { key: "equipment", label: "Equipment (₹)", type: "number" },
+    { key: "inventory", label: "Opening inventory (₹)", type: "number" },
+    { key: "workingCapital", label: "Working capital (₹)", type: "number" },
+    { key: "securityDeposit", label: "Security deposit (₹)", type: "number" },
+    { key: "marketingFees", label: "Marketing fees" },
+    { key: "recurringCharges", label: "Other recurring charges" },
   ],
   locations: [
     { key: "state", label: "State or UT", options: states, required: true },
@@ -53,6 +65,7 @@ const definition: Record<Group, Field[]> = {
   ],
 };
 const headings = {
+  aliases: "Documented brand aliases",
   sources: "Official sources",
   models: "Franchise models",
   locations: "Existing outlet locations",
@@ -61,6 +74,7 @@ const headings = {
 export function Editor({ brand: b }: { brand?: Brand }) {
   const [result, action, pending] = useActionState(saveProfile, {});
   const [collections, setCollections] = useState<Record<Group, Entry[]>>({
+    aliases: b?.aliases || [],
     sources: b?.sources || [],
     models: b?.models || [],
     locations: b?.locations || [],
@@ -94,6 +108,9 @@ export function Editor({ brand: b }: { brand?: Brand }) {
           subcategory: get("subcategory") || undefined,
           description: get("description"),
           website: get("website"),
+          application: get("application") || undefined,
+          trainingSupport: get("trainingSupport") || undefined,
+          trainingSource: get("trainingSource") || undefined,
           cover: get("coverUrl")
             ? {
                 src: get("coverUrl"),
@@ -101,6 +118,9 @@ export function Editor({ brand: b }: { brand?: Brand }) {
                 source: get("coverSource"),
               }
             : undefined,
+          logo: get("logoUrl") ? {
+            src: get("logoUrl"), alt: get("logoAlt"), source: get("logoSource"),
+          } : undefined,
           origin: get("origin") || undefined,
           outletSummary: get("outletSummary") || undefined,
           featured: fd.get("featured") === "on",
@@ -155,6 +175,18 @@ export function Editor({ brand: b }: { brand?: Brand }) {
           </label>
         </div>
         <label className="field">
+          Official franchise application URL
+          <input type="url" name="application" defaultValue={b?.application} />
+        </label>
+        <label className="field">
+          Training and support
+          <textarea name="trainingSupport" defaultValue={b?.trainingSupport} />
+        </label>
+        <label className="field">
+          Official training and support source URL
+          <input type="url" name="trainingSource" defaultValue={b?.trainingSource} />
+        </label>
+        <label className="field">
           Products and services
           <textarea name="description" required defaultValue={b?.description} />
         </label>
@@ -190,6 +222,15 @@ export function Editor({ brand: b }: { brand?: Brand }) {
               defaultValue={b?.cover?.source}
             />
           </label>
+        </div>
+      </details>
+      <details className="panel">
+        <summary>Official logo</summary>
+        <div className="stack top-space">
+          <p className="subtle">Use a brand-authorized public image URL and cite the source that establishes authorization.</p>
+          <label className="field">Approved logo URL<input type="url" name="logoUrl" defaultValue={b?.logo?.src} /></label>
+          <label className="field">Logo description<input name="logoAlt" maxLength={160} defaultValue={b?.logo?.alt} /></label>
+          <label className="field">Authorization source URL<input type="url" name="logoSource" defaultValue={b?.logo?.source} /></label>
         </div>
       </details>
       {(Object.keys(definition) as Group[]).map((g) => (

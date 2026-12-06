@@ -4,7 +4,7 @@ export default function robots() {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/compare", "/brands/*/review"],
+      disallow: ["/admin", "/owner", "/api/events", "/api/health", "/compare", "/brands/*/review"],
     },
     sitemap: siteUrl + "/sitemap.xml",
   };

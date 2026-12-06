@@ -1,18 +1,16 @@
 "use server";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { adminDb, listBrands, publicDb, sessionDb } from "@/lib/db";
 import { brandSchema } from "@/lib/catalog";
 import { readDrafts } from "@/lib/csv";
 export type FormResult = { error?: string; success?: string };
 const val = (fd: FormData, key: string) => String(fd.get(key) || "").trim();
-const failure = (error: unknown): FormResult => ({
-  error:
-    error instanceof Error
-      ? error.message
-      : "Unable to save. Please try again.",
-});
+const failure = (error: unknown): FormResult => {
+  console.error("editorial_action_failed", { errorType: error instanceof Error ? error.name : "unknown" });
+  return { error: "Unable to complete the request. Please try again." };
+};
 export async function login(_: FormResult, fd: FormData): Promise<FormResult> {
   try {
     const db = await sessionDb();
@@ -79,6 +77,7 @@ export async function saveProfile(
   } catch (e) {
     return failure(e);
   }
+  revalidateTag("public-catalogue", "max");
   revalidatePath("/", "layout");
   redirect("/admin/edit/" + slug + "?saved=1");
 }
@@ -165,7 +164,8 @@ export async function moderate(
       p_date: val(fd, "date") || null,
     });
     if (error) return { error: error.message };
-    revalidatePath("/", "layout");
+    revalidateTag("public-catalogue", "max");
+  revalidatePath("/", "layout");
     return { success: "Decision saved." };
   } catch (e) {
     return failure(e);

@@ -1,24 +1,67 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import type { Filters } from "@/lib/catalog";
 import { suggest, type SearchOption } from "@/lib/search";
 
 export function SearchInput({
-  options,
+  options = [],
+  filters,
   initial = "",
   hero = false,
+  inputId,
 }: {
-  options: SearchOption[];
+  options?: SearchOption[];
+  filters?: Filters;
   initial?: string;
   hero?: boolean;
+  inputId?: string;
 }) {
-  const id = useId(),
-    input = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const fieldId = inputId || id;
+  const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(initial),
     [focused, setFocused] = useState(false),
     [active, setActive] = useState(-1);
-  const items = suggest(options, query);
+  const [remote, setRemote] = useState<{
+    key: string;
+    items: SearchOption[];
+  }>();
+  const url =
+    filters && query.trim()
+      ? "/api/search?" +
+        new URLSearchParams(
+          Object.fromEntries(
+            Object.entries({ ...filters, q: query }).filter(
+              (entry): entry is [string, string] => Boolean(entry[1]),
+            ),
+          ),
+        )
+      : "";
+  const items =
+    url && remote?.key === url ? remote.items : suggest(options, query);
+  const waiting = Boolean(url) && remote?.key !== url;
   const open = focused && query.trim().length > 0;
+  useEffect(() => {
+    if (!open || !url) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      void fetch(url, { signal: controller.signal })
+        .then(async (response) => {
+          setRemote({
+            key: url,
+            items: response.ok ? await response.json() : [],
+          });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setRemote({ key: url, items: [] });
+        });
+    }, 160);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [open, url]);
   useEffect(() => {
     if (open && active >= 0)
       document
@@ -41,16 +84,17 @@ export function SearchInput({
       {hero ? (
         <Search size={19} aria-hidden="true" />
       ) : (
-        <label htmlFor={id}>Search</label>
+        <label htmlFor={fieldId}>Search</label>
       )}
       <input
         ref={input}
-        id={id}
+        id={fieldId}
         role="combobox"
         aria-label={hero ? "Search brands or categories" : "Search"}
         name="q"
         placeholder={hero ? "Search brands or categories" : "Brand or keyword"}
         autoComplete="off"
+        maxLength={120}
         value={query}
         aria-autocomplete="list"
         aria-expanded={open && items.length > 0}
@@ -120,7 +164,7 @@ export function SearchInput({
           </ul>
         ) : (
           <div className="search-suggestions search-empty" role="status">
-            No matching suggestions.
+            {waiting ? "Finding suggestions…" : "No matching suggestions."}
           </div>
         ))}
     </div>

@@ -1,20 +1,16 @@
-import { directoryPage, publishedCities } from "@/lib/directory-page";
+import { directoryPage } from "@/lib/directory-page";
 import { DIRECTORY_PAGE_SIZE } from "@/lib/pagination";
 import { Pagination } from "./pagination";
 import { notFound } from "next/navigation";
-import { Dropdown } from "./dropdown";
 import Link from "next/link";
-import { ChevronRight, SlidersHorizontal, Search } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { BrandCard, PreviewCard } from "./brand";
-import { SearchInput } from "./search-input";
-import { searchOptions } from "@/lib/search-options";
-import {
-  budgets,
-  categories,
-  states,
-  slugify,
-  type Filters,
-} from "@/lib/catalog";
+import { DiscoveryForm } from "./discovery-form";
+import { discoveryHref, filterLabels } from "@/lib/discovery-filters";
+import type { Filters } from "@/lib/catalog";
+import { searchText } from "@/lib/search";
+import { TrackEvent } from "./track-event";
+import { analyticsEvent } from "@/lib/analytics";
 export async function Directory({
   f,
   title = "Franchise directory",
@@ -24,14 +20,48 @@ export async function Directory({
   title?: string;
   collectionPath?: string;
 }) {
-  const [result, cities] = await Promise.all([
-    directoryPage(f),
-    publishedCities(f.state || ""),
-  ]);
-  const { rows: found, total, page, suggestions } = result;
+  const result = await directoryPage(f);
+  const { rows: found, total, page } = result;
   if (collectionPath && !total) notFound();
+  const applied = filterLabels(f);
+  const groups =
+    f.group === "category"
+      ? [...Map.groupBy(found, (brand) => brand.category)]
+      : [[null, found] as const];
+  const hasFilters = [
+    "q",
+    "category",
+    "state",
+    "city",
+    "district",
+    "budget",
+    "investment",
+    "model",
+    "availability",
+  ].some((key) => f[key]);
+  const query = searchText(f.q || "");
+  const exactBrand = query
+    ? found.find(
+        (brand) =>
+          !("kind" in brand) &&
+          (searchText(brand.name) === query ||
+            brand.aliases?.some((alias) => searchText(alias.name) === query)),
+      )
+    : null;
+  const analytics = analyticsEvent.safeParse(
+    Object.fromEntries(
+      Object.entries({
+        ...f,
+        brand: exactBrand?.slug,
+        kind: total ? "search" : "zero_results",
+      }).filter(([, value]) => value),
+    ),
+  );
   return (
     <div className="container page">
+      {page === 1 && !f.page && hasFilters && analytics.success && (
+        <TrackEvent event={analytics.data} />
+      )}
       <div className="crumb">
         <Link href="/">Discover</Link>
         <ChevronRight size={14} /> Directory
@@ -42,113 +72,50 @@ export async function Directory({
         brands whose franchise details are still being checked.
       </p>
       <div className="filter-layout">
-        <form action="/directory" className="filter-panel">
-          <h2 className="row">
-            <SlidersHorizontal size={19} /> Filters
-          </h2>
-          <SearchInput
-            key={f.q || ""}
-            initial={f.q}
-            options={searchOptions(suggestions)}
-          />
-          <Dropdown
-            key={"category:" + f.category}
-            label="Category"
-            name="category"
-            placeholder="All categories"
-            defaultValue={f.category}
-            options={categories}
-          />
-          <Dropdown
-            key={"state:" + f.state}
-            label="State or union territory"
-            name="state"
-            placeholder="All locations"
-            defaultValue={f.state}
-            options={states}
-          />
-          <Dropdown
-            key={"city:" + f.city}
-            label="City"
-            name="city"
-            freeText
-            placeholder="Any city"
-            defaultValue={f.city}
-            options={cities}
-          />
-          <Dropdown
-            key={"budget:" + f.budget}
-            label="Starting budget"
-            name="budget"
-            placeholder="Any budget"
-            defaultValue={f.budget}
-            options={budgets}
-          />
-          <Dropdown
-            key={"availability:" + f.availability}
-            label="Territory availability"
-            name="availability"
-            placeholder="Any status"
-            defaultValue={f.availability}
-            options={[
-              { value: "open", label: "Open" },
-              { value: "closed", label: "Closed" },
-              { value: "unknown", label: "Unknown" },
-            ]}
-          />
-          <Dropdown
-            key={"sort:" + f.sort}
-            label="Sort by"
-            name="sort"
-            defaultValue={f.sort}
-            options={[
-              { value: "name", label: "Brand name" },
-              { value: "updated", label: "Recently updated" },
-            ]}
-          />
-          <label className="check">
-            <input
-              type="checkbox"
-              name="unknown"
-              value="1"
-              defaultChecked={f.unknown === "1"}
-            />
-            Include unknown budget or territory values
-          </label>
-          <div className="row">
-            <button className="btn">Apply filters</button>
-            <Link href="/directory" className="text-link">
-              Reset
-            </Link>
-          </div>
-        </form>
+        <DiscoveryForm key={JSON.stringify(f)} initial={f} />
         <section className="results">
-          <div
-            className="row"
-            style={{ justifyContent: "space-between", marginBottom: 14 }}
-          >
+          <div className="directory-result-heading">
             <h2>
               {total} {total === 1 ? "brand" : "brands"}
             </h2>
-            {f.state && (
-              <Link
-                className="text-link"
-                href={"/locations/" + slugify(f.state)}
-              >
-                {f.state}
-              </Link>
+            {f.group === "category" && total > 0 && (
+              <span className="subtle">Grouped by category on this page</span>
             )}
           </div>
+          {applied.length > 0 && (
+            <ul className="applied-filters" aria-label="Active filters">
+              {applied.map(({ key, label }) => {
+                const next = { ...f, [key]: undefined };
+                return (
+                  <li key={key}>
+                    <Link
+                      prefetch={false}
+                      href={discoveryHref(next)}
+                      aria-label={"Remove filter " + label}
+                    >
+                      {label}
+                      <X size={14} aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {found.length ? (
-            <div className="brand-grid">
-              {found.map((b) =>
-                "kind" in b ? (
-                  <PreviewCard b={b} key={b.slug} />
-                ) : (
-                  <BrandCard b={b} key={b.slug} />
-                ),
-              )}
-            </div>
+            groups.map(([category, brands]) => (
+              <div className="directory-group" key={category ?? "all"}>
+                {category && <h3>{category}</h3>}
+                <div className="brand-grid">
+                  {brands.map((brand) =>
+                    "kind" in brand ? (
+                      <PreviewCard b={brand} key={brand.slug} />
+                    ) : (
+                      <BrandCard b={brand} key={brand.slug} />
+                    ),
+                  )}
+                </div>
+              </div>
+            ))
           ) : (
             <div className="empty">
               <Search size={26} />

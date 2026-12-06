@@ -7,7 +7,7 @@ import { publicUrl, publicAddress } from "../scripts/collector/http";
 import { seeds } from "../scripts/collector/sources";
 import { modelTables, rupees } from "../scripts/collector/models";
 import { extract } from "../scripts/collector/extract";
-import { taskKey } from "../scripts/collector/store";
+import { dbSeeds, taskKey } from "../scripts/collector/store";
 
 const official = "https://igeniusindia.in/franchise";
 const recorded =
@@ -31,6 +31,48 @@ test("verification requires a first-party identity, explicit offer and Indian co
     extract(recorded, official, l).evidence?.profile.models,
     undefined,
   );
+});
+
+test("an explicit franchise ownership format can fill a missing model", () => {
+  const page = recorded.replace("</main>", "<h3>FOCO model</h3><h3>COCO model</h3></main>");
+  assert.deepEqual(extract(page, official, { source: official, official: true }).evidence?.profile.models, [
+    { name: "FOCO model", source: official },
+  ]);
+});
+
+test("qualified ownership format labels must agree with the stated operator", () => {
+  const page = recorded.replace("</main>", [
+    "<button>FICO Model (Company Operated)</button>",
+    "<button>FOFO Model (Partner Operated)</button>",
+    "<button>COFO Model (Company Operated)</button>",
+    "<button>COCO Model (Company Operated)</button>",
+    "</main>",
+  ].join(""));
+  const lead = { source: official, official: true };
+  assert.deepEqual(extract(page, official, lead).evidence?.profile.models, [
+    { name: "FICO Model", source: official },
+    { name: "FOFO Model", source: official },
+  ]);
+  assert.equal(extract(page.replace(" in India", ""), official, lead).evidence, undefined);
+});
+
+test("the draft pass uses a first-party intake URL and marks the task as draft scoped", async () => {
+  const db = {
+    async query(statement: string, values: unknown[]) {
+      assert.match(statement, /b.status='draft'/);
+      assert.deepEqual(values, ["Education", true]);
+      return { rows: [{
+        slug: "education-brand",
+        profile: { name: "Education Brand", website: "https://brand.co.in/", category: "Education", sources: [] },
+        intake_urls: ["https://directory.co.in/brand", "https://user:pass@brand.co.in/partner", "https://join.brand.co.in/apply"],
+      }] };
+    },
+  } as unknown as Parameters<typeof dbSeeds>[0];
+
+  const [task] = await dbSeeds(db, "enrich", ["drafts"], "Education");
+  assert.equal(task.existingDraft, true);
+  assert.equal(task.lead?.slug, "education-brand");
+  assert.equal(task.lead?.url, "https://join.brand.co.in/apply");
 });
 test("same domain with different programmes, fuzzy names, and conflicting domains need human review", () => {
   const rows = [
@@ -79,6 +121,12 @@ test("nationwide search schedules every geography and category, checkpoints dist
     "https://www.businessfranchise.in/states/kerala",
   );
   assert.notEqual(taskKey(queries[0]), taskKey({ ...queries[0], page: 1 }));
+});
+test("a shared computer-education descriptor cannot make unrelated brands duplicates", () => {
+  const known = [{ slug: "kict", name: "KICT Computer Education", website: "https://kict.example.org", aliases: [] }];
+  const checks = ["TNCS", "RPPS"].map((name) => match({ name: name + " Computer Education", url: "https://institute.example.net", source: official }, known));
+  assert.ok(checks.every((row) => !row.ambiguous));
+  assert.ok(match({ name: "KIKT Computer Education", source: official }, known).ambiguous);
 });
 test("outbound requests reject nonpublic addresses and credentials", () => {
   for (const ip of [

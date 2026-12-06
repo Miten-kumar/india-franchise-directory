@@ -9,11 +9,13 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
+    "audit:coverage": "node --env-file-if-exists=.env.local scripts/audit-coverage.mjs",
     "catalog:load": "node --env-file-if-exists=.env.local scripts/load-catalog.mjs",
     "demo:seed": "node --env-file-if-exists=.env.local scripts/demo.mjs",
     "test:workflow": "node --env-file-if-exists=.env.local scripts/workflow-test.mjs",
     "admin:local": "node --env-file-if-exists=.env.local scripts/local-admin.mjs",
     "research:import": "node --env-file-if-exists=.env.local --import tsx scripts/import-research.ts",
+    "outlets:import": "node --env-file-if-exists=.env.local --import tsx scripts/import-outlets.ts",
     "franchise:collect": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts collect",
     "franchise:discover": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts discover",
     "franchise:enrich": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts enrich",
@@ -23,7 +25,12 @@
     "franchise:resume": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts resume",
     "franchise:dry-run": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts dry-run",
     "franchise:worker": "node --env-file-if-exists=.env.local --import tsx scripts/collector/cli.ts worker",
-    "franchise:review": "node --env-file-if-exists=.env.local --import tsx scripts/collector/review.ts"
+    "franchise:publish": "node --env-file-if-exists=.env.local --import tsx scripts/collector/publish.ts",
+    "franchise:review": "node --env-file-if-exists=.env.local --import tsx scripts/collector/review.ts",
+    "franchise:stage-models": "node --env-file-if-exists=.env.local --import tsx scripts/collector/stage-models.ts",
+    "franchise:assist": "node --env-file-if-exists=.env.local --import tsx scripts/collector/assist-sample.ts",
+    "franchise:prepare-assist": "node --import tsx scripts/collector/prepare-assist.ts",
+    "test:product-browser": "node scripts/product-browser-test.mjs"
   },
   "engines": {
     "node": ">=22.13"
@@ -31,10 +38,11 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.83.0",
     "cheerio": "^1.2.0",
-    "csv-parse": "^6.1.0",
+    "csv-parse": "^7.0.3",
     "ipaddr.js": "^2.5.0",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
@@ -47,6 +55,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@types/node": "^22",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",

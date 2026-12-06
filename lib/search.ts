@@ -10,7 +10,11 @@ export function searchText(value: string) {
     .trim();
 }
 
-export type SearchOption = { value: string; detail: string; terms: string[] };
+export type SearchOption = { value: string; detail: string; terms: string[]; aliases?: string[] };
+
+export function escapeLike(value: string) {
+  return value.replace(/[\\%_*]/g, (character) => "\\" + character);
+}
 
 export function suggest(
   options: SearchOption[],
@@ -21,24 +25,34 @@ export function suggest(
   return options
     .map((option) => {
       const name = searchText(option.value);
-      const rank =
-        name === query
-          ? 0
-          : name.startsWith(query)
-            ? 1
-            : name.split(" ").some((word) => word.startsWith(query))
-              ? 2
-              : name.includes(query)
-                ? 3
-                : option.terms.some((term) => searchText(term).includes(query))
-                  ? 4
-                  : 5;
+      const aliases = option.aliases?.map(searchText) ?? [];
+      let rank = Infinity;
+      if (name === query) rank = 0;
+      else if (aliases.includes(query)) rank = 1;
+      else if (name.startsWith(query)) rank = 2;
+      else if (name.includes(query) || aliases.some((alias) => alias.includes(query))) rank = 3;
+      else if (option.terms.some((term) => searchText(term).includes(query))) rank = 4;
+      else if (fuzzyNameMatch(name, query)) rank = 5;
       return { option, rank };
     })
-    .filter((item) => item.rank < 5)
+    .filter((item) => Number.isFinite(item.rank))
     .sort(
       (a, b) => a.rank - b.rank || a.option.value.localeCompare(b.option.value),
     )
     .slice(0, 7)
     .map((item) => item.option);
+}
+
+export function fuzzyNameMatch(name: string, query: string) {
+  if (query.length < 4) return false;
+  const trigrams = (value: string) => new Set(
+    value.split(" ").flatMap((word) => {
+      const padded = "  " + word + " ";
+      return Array.from({ length: padded.length - 2 }, (_, index) => padded.slice(index, index + 3));
+    }),
+  );
+  const a = trigrams(name);
+  const b = trigrams(query);
+  const shared = [...a].filter((gram) => b.has(gram)).length;
+  return shared / (a.size + b.size - shared) >= 0.42;
 }

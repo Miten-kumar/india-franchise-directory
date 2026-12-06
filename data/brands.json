@@ -4,10 +4,10 @@
     "name": "Lenskart",
     "category": "Retail",
     "subcategory": "Eyewear",
-    "description": "Prescription eyewear, eye tests and frame fitting through a network of optical stores.",
+    "description": "Prescription eyewear, eye tests and frame fitting through a network of optical stores. Lenskart’s India partner page invites franchise enquiries for its premium retail format.",
     "website": "https://www.lenskart.com/",
     "origin": "India, 2010 online launch. First store in New Delhi in 2013.",
-    "outletSummary": "The June 2025 filing recorded 2,137 Indian stores, including 314 franchisee-operated stores.",
+    "outletSummary": "Lenskart reported 2,868 active stores across 665 Indian cities as of September 2026. Its June 2025 disclosure identified 314 franchisee-operated stores at that earlier date.",
     "locations": [
       {
         "state": "Delhi",
@@ -320,7 +320,7 @@
       {
         "label": "Franchise programme and eyewear services",
         "url": "https://partners.lenskart.com/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Company history and first physical store",
@@ -336,6 +336,11 @@
         "label": "Store status list, sampled Indian outlet cities",
         "url": "https://stores.lenskart.com/open-stores-list",
         "checked": "2026-11-29"
+      },
+      {
+        "label": "India store and city counts at 30 September 2026",
+        "url": "https://assets.lenskart.com/documents/2026/11/04/Press-Release-Intimation-dated-04112026.pdf#page=2",
+        "checked": "2026-12-04"
       }
     ],
     "featured": true
@@ -345,7 +350,7 @@
     "name": "Amul",
     "category": "Food & Beverage",
     "subcategory": "Dairy & ice cream",
-    "description": "Dairy outlets selling milk, ice cream, beverages and chocolates, with formats ranging from milk booths to scooping parlours.",
+    "description": "Dairy outlets selling milk, ice cream, beverages and chocolates, with formats ranging from milk booths to scooping parlours. Amul describes a typical parlour footprint of 100–400 sq ft across its retail network. GCMMF’s official notice lists a ₹25,000 refundable deposit for the parlour programme at agreement signing.",
     "website": "https://amul.com/",
     "origin": "Anand, Gujarat, 1946",
     "outletSummary": "AmulFed Dairy reported over 9,000 Amul Preferred Outlets in 2024–25 and named Ice Lounges in Ahmedabad, Delhi and Pune.",
@@ -393,7 +398,7 @@
       {
         "label": "Franchise formats and products",
         "url": "https://amul.com/about-amul-franchise",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Cooperative origins in Anand",
@@ -404,6 +409,11 @@
         "label": "2024–25 AmulFed Dairy report, p. 39, outlet footprint and cities",
         "url": "https://assets.amul.com/public/sustainablity-reports/Amul_Fed_Dairy_Report_2024-25.pdf",
         "checked": "2026-11-29"
+      },
+      {
+        "label": "Official parlour application channel and refundable security deposit",
+        "url": "https://assets.amul.com/public/publicInterestFiles/fWCQCEGF0zGgqb0NYg8A1jnOZWRoZ34hoK5zsIQJ.pdf",
+        "checked": "2026-12-04"
       }
     ],
     "featured": true
@@ -413,7 +423,7 @@
     "name": "Tea Time",
     "category": "Food & Beverage",
     "subcategory": "Tea & cafés",
-    "description": "A tea shop serving freshly brewed chai, coolers and shakes. Its unit package includes equipment and initial stock. Partners arrange the counter, flooring and water connection.",
+    "description": "A tea shop serving freshly brewed chai, coolers and shakes. Tea Time advertises a ₹5 lakh unit package covering equipment and initial stock. The franchisee arranges the counter, flooring, kitchen partition and water connection. The all-in cost depends on the premises.",
     "website": "https://teatimegroup.com/",
     "origin": "Rajahmundry, Andhra Pradesh, 2016",
     "outletSummary": "Tea Time reports over 4,000 outlets. Its unit network includes India and Nepal.",
@@ -429,7 +439,6 @@
       {
         "name": "Unit franchise",
         "source": "https://teatimegroup.com/unit-franchise/",
-        "minInvestment": 500000,
         "area": "At least 100 sq ft",
         "staff": "2 employees"
       },
@@ -443,7 +452,7 @@
       {
         "label": "Unit franchise package, minimum space, staffing and outlet footprint",
         "url": "https://teatimegroup.com/unit-franchise/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "First shop and founding year",
@@ -468,7 +477,7 @@
     "name": "Chai Sutta Bar",
     "category": "Food & Beverage",
     "subcategory": "Tea & cafés",
-    "description": "An Indore café chain known for serving chai in clay kulhads. Franchisees own and operate their cafés.",
+    "description": "An Indore café chain known for serving chai in clay kulhads. Franchisees own and operate their cafés. The brand’s FAQ lists an approximately ₹2 lakh non-refundable booking token. Confirm with the brand how it applies to the setup budget.",
     "website": "https://www.chaisuttabarindia.com/",
     "origin": "Indore, Madhya Pradesh, 2016",
     "outletSummary": "Its outlet directory includes cafés in Indore, Bengaluru, Chennai, Ghaziabad and Shahdol.",
@@ -1100,7 +1109,8 @@
         "name": "Franchisee-owned, franchisee-operated café",
         "source": "https://www.chaisuttabarindia.com/enquire-franchise/",
         "minInvestment": 2200000,
-        "maxInvestment": 3000000
+        "maxInvestment": 3000000,
+        "royalty": "4% of monthly sales, according to the brand’s franchise FAQ"
       }
     ],
     "sources": [
@@ -1118,6 +1128,11 @@
         "label": "Existing café addresses",
         "url": "https://www.chaisuttabarindia.com/locations/",
         "checked": "2026-11-29"
+      },
+      {
+        "label": "Monthly sales royalty and non-refundable booking token",
+        "url": "https://www.chaisuttabarindia.com/faq/",
+        "checked": "2026-12-04"
       }
     ]
   },
@@ -1126,7 +1141,7 @@
     "name": "Tumbledry",
     "category": "Services",
     "subcategory": "Laundry & dry cleaning",
-    "description": "Neighbourhood laundry and dry-cleaning stores offering garment, shoe and bag care with pickup and delivery.",
+    "description": "Neighbourhood laundry and dry-cleaning stores offering garment, shoe and bag care with pickup and delivery. The brand’s franchise FAQ estimates ₹1 lakh in working capital after opening. Its setup estimate varies by city and format.",
     "website": "https://tumbledry.in/",
     "origin": "India, 2019",
     "outletSummary": "The franchise programme reports 1,600 stores in its 2026 network figures.",
@@ -1163,7 +1178,7 @@
       {
         "label": "Franchise FAQ, services, setup, fee, royalty, staffing and network",
         "url": "https://tumbledry.in/partner-with-tumbledry/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Founder account of the 2019 launch",
@@ -1215,7 +1230,7 @@
       {
         "label": "Preschool programme, minimum investment and premises",
         "url": "https://partner.kidzee.com/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Network geography and centre count",
@@ -1245,7 +1260,7 @@
     "name": "Dr Lal PathLabs",
     "category": "Health & Wellness",
     "subcategory": "Diagnostics",
-    "description": "A diagnostic network with a franchise programme for exclusive sample collection centres. The brand quotes an approximate minimum investment of ₹3–4 lakh.",
+    "description": "A diagnostic network with a franchise programme for exclusive sample collection centres. The brand quotes an approximate minimum investment of ₹3–4 lakh. Its programme accepts applications for sample collection centres.",
     "website": "https://www.lalpathlabs.com/",
     "origin": "Delhi, 1949",
     "outletSummary": "The company identifies reference laboratories in Delhi and Kolkata.",
@@ -1274,7 +1289,7 @@
       {
         "label": "Exclusive collection centre, minimum investment and ground-floor premises",
         "url": "https://www.lalpathlabs.com/business-partnership/become-a-franchise",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Diagnostic services, founding year and laboratories",
@@ -1293,7 +1308,7 @@
     "name": "SportyBeans",
     "category": "Other",
     "subcategory": "Children’s sports",
-    "description": "A children’s sports programme teaching nine ball sports through noncompetitive games, school sessions and camps.",
+    "description": "A children’s sports programme teaching nine ball sports through noncompetitive games, school sessions and camps. The brand advertises an opportunity at ₹3.5 lakh subject to conditions and shares the investment details through its disclosure documents. Applicants can enquire about a specific territory.",
     "website": "https://sportybeans.com/",
     "origin": "India, 2009",
     "outletSummary": "Published venues include community centres, clubs and school grounds.",
@@ -1360,7 +1375,7 @@
       {
         "label": "Franchise programme, sports and disclosure process",
         "url": "https://sportybeans.com/franchising/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Programme history and 2009 origin",
@@ -1405,7 +1420,7 @@
       {
         "label": "January 2026 franchise manual, origin, stores, products and commercial terms",
         "url": "https://www.gianisicecream.com/wp-content/uploads/2026/02/Giani%27s%20Franchise%20Manual%20%28Jan%202026%29.pdf",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       }
     ]
   },
@@ -1682,7 +1697,7 @@
       {
         "label": "Franchise investment terms and location approval",
         "url": "https://naturals.in/Terms-and-conditions/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Salon services and Chennai origin",
@@ -1701,7 +1716,7 @@
     "name": "DTDC",
     "category": "Services",
     "subcategory": "Courier & logistics",
-    "description": "A courier and logistics network with partner roles in branded retail, business shipping and local pickup and delivery.",
+    "description": "DTDC offers five channel-partner formats. DTDC360 is the branded retail outlet. Enterprise focuses on business customers, Flex offers a smaller entry format, and Smile and Smile+ focus on service, pickup and delivery. Applicants can select their preferred format on DTDC’s official form.",
     "website": "https://www.dtdc.com/",
     "origin": "India, 1990",
     "outletSummary": "The official store locator lists retail branches in Bengaluru and Mumbai.",
@@ -1749,7 +1764,7 @@
       {
         "label": "Channel partner formats and logistics services",
         "url": "https://www.dtdc.com/partner/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Company history and franchise model",
@@ -1770,6 +1785,11 @@
         "label": "Junglighat retail outlet, listed under the former city name Port Blair",
         "url": "https://stores.dtdc.com/dtdc-retail-junglighat-portblair-courier-service-junglighat-port-blair-563505/Contact-Us",
         "checked": "2026-11-29"
+      },
+      {
+        "label": "Application form and selectable channel-partner formats",
+        "url": "https://www.dtdc.com/partner-info/",
+        "checked": "2026-12-04"
       }
     ]
   },
@@ -1778,7 +1798,7 @@
     "name": "Jumboking",
     "category": "Food & Beverage",
     "subcategory": "Quick-service restaurants",
-    "description": "Vegetarian burger restaurants serving fries, shakes and soft serve. Jumboking began in western India in 2001.",
+    "description": "Vegetarian burger restaurants serving fries, shakes and soft serve. Jumboking began in western India in 2001. The brand’s 2026 article estimates ₹30–35 lakh in total investment. Its franchise FAQ gives an approximately ₹25 lakh setup estimate for a 250 sq ft outlet. The published franchise fee also differs between those sources, so confirm the offer for your site.",
     "website": "https://www.jumboking.co.in/",
     "origin": "Western India, 2001",
     "outletSummary": "The brand lists restaurants in Mumbai, Navi Mumbai, Thane, Delhi, Lucknow and Hyderabad.",
@@ -1828,12 +1848,12 @@
       {
         "label": "Restaurant model, premises and contractual royalty FAQ",
         "url": "https://www.jumboking.co.in/faqs/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "2026 estimated setup investment and location-specific costs",
         "url": "https://www.jumboking.co.in/blog/mumbai-burger-franchise/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Origin, menu and existing outlet cities",
@@ -1863,14 +1883,15 @@
       {
         "name": "Flower and gift store",
         "source": "https://www.fnp.com/info/franchise-programme",
-        "minInvestment": 1770000
+        "minInvestment": 1770000,
+        "staff": "FNP offers trained staffing support. The programme gives no staffing headcount."
       }
     ],
     "sources": [
       {
         "label": "Store programme, products and minimum investment including tax terms",
         "url": "https://www.fnp.com/info/franchise-programme",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Founding in Delhi",
@@ -1889,7 +1910,7 @@
     "name": "Karak Chaa",
     "category": "Food & Beverage",
     "subcategory": "Tea & cafés",
-    "description": "An Assam café chain serving chai in earthen kulhads. Its first pilot shop opened in Uzan Bazar in Guwahati.",
+    "description": "An Assam café chain serving chai in earthen kulhads. Its first pilot shop opened in Uzan Bazar in Guwahati. Its official franchise enquiry form accepts a preferred location for the proposed café.",
     "website": "https://www.karakchaa.com/",
     "origin": "Guwahati, Assam, 2020",
     "outletSummary": "The outlet list names Guwahati, Tinsukia, Jorhat and Mangaldai.",
@@ -1926,7 +1947,7 @@
       {
         "label": "Franchise programme",
         "url": "https://www.karakchaa.com/franchisee",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "First shop and kulhad chai",
@@ -1945,7 +1966,7 @@
     "name": "Neizly",
     "category": "Food & Beverage",
     "subcategory": "Tea shops",
-    "description": "An Assam tea shop where customers can taste brewed teas and buy the same blends to take home.",
+    "description": "An Assam tea shop where customers can taste brewed teas and buy the same blends to take home. Applicants can propose a location for the brand to assess.",
     "website": "https://neizly.com/",
     "outletSummary": "The brand identifies outlets in Downtown, Japorigog and Jayanagar in Guwahati.",
     "locations": [
@@ -1969,7 +1990,7 @@
       {
         "label": "Tea retail model, investment, royalty, property size and Guwahati outlets",
         "url": "https://neizly.com/franchise/",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Tea-growing origins in Upper Assam and outlet network",
@@ -1984,7 +2005,7 @@
     "name": "The Belgian Waffle Co",
     "category": "Food & Beverage",
     "subcategory": "Waffles & desserts",
-    "description": "A dessert franchise serving eggless waffles, waffle cakes, sundaes and drinks.",
+    "description": "A dessert franchise serving eggless waffles, waffle cakes, sundaes and drinks. Its official multi-step application asks about the applicant’s planned role and food-service or business experience.",
     "website": "https://thebelgianwaffle.co/",
     "outletSummary": "The brand reports more than 800 stores in India.",
     "locations": [],
@@ -1992,14 +2013,19 @@
     "models": [
       {
         "name": "Waffle store franchise",
-        "source": "https://thebelgianwaffle.co/about-us"
+        "source": "https://thebelgianwaffle.co/franchise"
       }
     ],
     "sources": [
       {
         "label": "Franchise programme, menu and India store count",
         "url": "https://thebelgianwaffle.co/about-us",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
+      },
+      {
+        "label": "Franchise application and applicant information requested",
+        "url": "https://thebelgianwaffle.co/franchise",
+        "checked": "2026-12-04"
       }
     ]
   },
@@ -2008,7 +2034,7 @@
     "name": "FirstCry",
     "category": "Retail",
     "subcategory": "Baby & children’s products",
-    "description": "FirstCry sells products for mothers, babies and children online and through company-owned and franchisee-owned stores.",
+    "description": "FirstCry sells products for mothers, babies and children online and through company-owned and franchisee-owned stores. Its retail franchise form asks for the proposed property’s pincode, state and city.",
     "website": "https://www.firstcry.com/",
     "origin": "India, 2010",
     "outletSummary": "Its franchise programme identifies a store partner in Mysuru.",
@@ -2030,7 +2056,7 @@
       {
         "label": "Retail franchise programme, products and Mysuru franchisee",
         "url": "https://www.firstcry.com/franchisee",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Brainbees investor relations, platform origin and store ownership",
@@ -2044,7 +2070,7 @@
     "name": "EuroKids",
     "category": "Education",
     "subcategory": "Preschools",
-    "description": "A preschool network offering playgroup, nursery and kindergarten programmes. Its first two preschools opened in Mumbai.",
+    "description": "A preschool network offering playgroup, nursery and kindergarten programmes. Its first two preschools opened in Mumbai. EuroKids’ published setup estimate includes furniture, teaching aids, curriculum materials and initial support. The amount varies by city and location.",
     "website": "https://www.eurokidsindia.com/",
     "origin": "Mumbai, Maharashtra, 2001",
     "outletSummary": "The brand documents its Beltola preschool in Guwahati.",
@@ -2059,13 +2085,18 @@
     "models": [
       {
         "name": "Preschool franchise",
-        "source": "https://www.eurokidsindia.com/pdf/EuroKids-B2B-Brochure.pdf",
+        "source": "https://www.eurokidsindia.com/franchise-business-opportunities/",
         "minInvestment": 1500000,
         "maxInvestment": 2000000,
-        "area": "At least 1,500 sq ft"
+        "area": "At least 1,500 sq ft on the ground or first floor, in a residential or semi-residential area"
       }
     ],
     "sources": [
+      {
+        "label": "Current preschool programme, setup inclusions and site requirements",
+        "url": "https://www.eurokidsindia.com/franchise-business-opportunities/",
+        "checked": "2026-12-04"
+      },
       {
         "label": "Franchise brochure, preschool model, setup range and area",
         "url": "https://www.eurokidsindia.com/pdf/EuroKids-B2B-Brochure.pdf",
@@ -2088,7 +2119,7 @@
     "name": "Apollo Diagnostics",
     "category": "Health & Wellness",
     "subcategory": "Diagnostics",
-    "description": "The Apollo Hospitals Group offers franchises for patient care centres that collect samples for its diagnostic laboratories.",
+    "description": "Apollo Diagnostics offers patient care centre franchises for sample collection. Samples are sent to diagnostic laboratories for processing. Apollo’s business partner form accepts enquiries by state and city.",
     "website": "https://apollodiagnostics.in/",
     "origin": "Apollo Hospitals Group, India",
     "outletSummary": "The partner programme reports more than 140 laboratories and over 500 cities in India.",
@@ -2105,14 +2136,14 @@
         "name": "Patient care centre",
         "source": "https://apollodiagnostics.in/franchise",
         "area": "Ground floor required. Floor area unconfirmed.",
-        "staff": "Technicians need a DMLT qualification. Headcount unconfirmed."
+        "staff": "Technicians must have a DMLT qualification. Apollo can assist with recruitment."
       }
     ],
     "sources": [
       {
         "label": "Patient care centre model, ground-floor requirement, staff qualifications and network",
         "url": "https://apollodiagnostics.in/franchise",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Apollo Hospitals Group origins",
@@ -2131,7 +2162,7 @@
     "name": "UClean",
     "category": "Services",
     "subcategory": "Laundry & dry cleaning",
-    "description": "A neighbourhood laundry and dry-cleaning franchise offering garment, shoe and household textile care.",
+    "description": "A neighbourhood laundry and dry-cleaning franchise offering garment, shoe and household textile care. Its India contact page directs prospective partners to request investment details and training information from UClean.",
     "website": "https://www.ucleanlaundry.com/india",
     "origin": "India, 2016",
     "outletSummary": "Published locations include Dibrugarh, Gurugram, Jaipur, Kathua and Visakhapatnam.",
@@ -2203,7 +2234,7 @@
       {
         "label": "India franchise partnership",
         "url": "https://www.ucleanlaundry.com/india/contact",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Brand history and cleaning services",
@@ -2222,7 +2253,7 @@
     "name": "India Post",
     "category": "Services",
     "subcategory": "Postal services",
-    "description": "The Department of Posts franchises counters for postal booking and sales of stamps and stationery. Its postal agent scheme covers stamp and stationery sales.",
+    "description": "India Post’s counter franchise handles eligible bookings and other counter services. The Department retains delivery and transmission. The published scheme lists a minimum ₹5,000 security deposit for a counter franchise, with the amount based on transaction volume. Postal agents sell stamps and stationery under a separate scheme.",
     "website": "https://www.indiapost.gov.in/",
     "origin": "India. The Department of Posts dates to 1854.",
     "outletSummary": "The Lakshadweep administration lists post offices on Kavaratti, Agatti and other islands. The listed offices are part of the postal network.",
@@ -2282,7 +2313,8 @@
     "models": [
       {
         "name": "Franchise outlet",
-        "source": "https://www.indiapost.gov.in/vacancies/franchise"
+        "source": "https://www.indiapost.gov.in/VAS/DOP_PDFFiles/Franchise_2021.pdf",
+        "area": "Accessible premises suitable for public counter services and approved signage"
       },
       {
         "name": "Postal agent",
@@ -2293,12 +2325,12 @@
       {
         "label": "Counter franchise programme and services",
         "url": "https://www.indiapost.gov.in/vacancies/franchise",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Department of Posts scheme, counter outlet and postal agent formats",
         "url": "https://www.indiapost.gov.in/VAS/DOP_PDFFiles/Franchise_2021.pdf",
-        "checked": "2026-11-29"
+        "checked": "2026-12-04"
       },
       {
         "label": "Lakshadweep administration directory of post offices",

@@ -27,6 +27,8 @@ export type Task = {
   category?: Category;
   query?: string;
   page?: number;
+  existingDraft?: boolean;
+  searched?: string[];
 };
 export type Evidence = {
   url: string;

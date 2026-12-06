@@ -41,6 +41,8 @@ Publishing replaces the preview at the same URL. Subsequently unpublishing the f
 
 ## Editorial workflow
 
+- Select **Published awaiting source check** on the dashboard to review profiles that are already visible and still need editorial source confirmation.
+- Open **Research board** from `/admin`. **Draft review** opens with drafts ready for evidence review and links to the profile editor. **Discovery leads** filters stored lead records by brand, category, source domain and verification status. Follow source and match links to verify the identity before creating a draft.
 - Create a draft at `/admin/new`, or upload/paste a CSV at `/admin/import`. Download the header template from that screen. Required columns are `name`, `category`, `website` and `description`. Optional columns are `slug`, `subcategory`, `origin`, `source_url`, `source_label` and `checked` (YYYY-MM-DD). The three source fields belong together. The six accepted category names appear in the directory. Quoted fields and commas are supported.
 - Validation reports row numbers, malformed fields, unknown categories, duplicate names and duplicate slugs. Validation errors leave the batch untouched. Database uniqueness also handles concurrent imports. The batch is committed in one database transaction. A failure rolls back every row in that batch.
 - Open the draft. Record the official source URL, the specific claims it supports and the last-checked date. Add franchise models and link them to their source. Enter total setup bounds and the fee in rupees. Leave undisclosed amounts blank. Maintain outlet cities and new franchise territories in their respective sections.
@@ -53,7 +55,7 @@ Publishing replaces the preview at the same URL. Subsequently unpublishing the f
 
 A shared directory URL preserves the search, state, city, category, budget, availability and unknown-value options. A location search considers documented outlets and territories. Selecting an availability status matches the territory records for that geography. The budget filter compares the documented starting amount for each model with the visitor’s ceiling. A model can cost more than its lower bound. Unknown values enter a budget or open/closed search only when explicitly requested.
 
-Visitors can compare up to three published profiles. Selections persist in the browser. Category, state and city landing pages have canonical metadata. The sitemap includes populated collections, published profiles and released research previews. Each launch brand has a bundled cover and a source link on its profile. Source metadata is stored in `data/covers.json`. Editors can override the cover with an HTTPS image URL, description and source in the profile editor. New brands receive an editorial illustration until a cover is assigned.
+Visitors can compare up to three published profiles. Selections persist in the browser. Category, state and city landing pages have canonical metadata. The sitemap includes populated collections, published profiles and released research previews. Each launch brand has a bundled cover and a source link on its profile. Source metadata is stored in `data/covers.json`. Editors can override the cover with an HTTPS image URL, description and source in the profile editor. Brands without a sourced photograph receive a labeled monogram. An independently reviewed logo appears separately from the cover.
 
 ## Deploy to Vercel
 
@@ -62,7 +64,7 @@ For an existing populated local database, create an empty hosted Supabase projec
 For a fresh installation with only the bundled launch catalogue, follow steps 1 and 2. Once a populated database has been migrated, continue at step 3.
 
 1. Create a hosted Supabase project. From this checkout, run `npx supabase login`, `npx supabase link --project-ref YOUR_PROJECT_REF` and `npx supabase db push`. Inspect the target project before applying migrations.
-2. Set the hosted project URL and keys in your local operator environment, run `npm run catalog:load`, and provision an editor as above. Keep the service-role key in that operator environment. The running website uses the publishable key with row-level security and authenticated editor sessions.
+2. Set the hosted project URL and keys in your local operator environment, run `npm run catalog:load`, and provision an editor as above. Keep the service-role key in that operator environment. Public catalogue reads use the publishable key and row-level security. The deployed contact, waitlist and analytics server functions use a server-only Supabase secret.
 3. Import this repository into Vercel. Select the Next.js framework preset, use the repository root, npm and Node 22 or 24. Use `npm run build` for the build command. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL` to their production values before building. Use a separate Supabase project for deployment previews that need write access.
 4. Set the Supabase Auth Site URL to the final HTTPS origin, disable public signups, and deploy. Check the public catalogue, sign-in, review queue, `/robots.txt` and `/sitemap.xml`. Rebuild after changing public environment variables.
 
@@ -88,9 +90,9 @@ The test creates a temporary local Auth user and draft, signs in through the das
 
 [Research inventory](RESEARCH.md) lists every launch brand, its first-party evidence and the treatment of conflicting or undisclosed figures. The source check date for the launch research is 29 November 2026. The 99 city-specific openings come from Chai Sutta Bar’s published city list. Representative confirmation remains pending for all real records.
 
-Hosted Supabase, production editor accounts, a Vercel project and a production domain require operator credentials. The V1 review queue is in the dashboard. Brand self-service, buyer inquiries, applications and booking are reserved for V2.
+Hosted Supabase, production editor accounts, a Vercel project and a production domain require operator credentials. The editorial dashboard includes owner proposals and public enquiry channels. Direct lead management and FranchiseDekho transactions remain later releases.
 
-The booking waitlist lives at `/booking`. Apply the migrations with `npx supabase migration up` locally or `npx supabase db push` on the linked hosted project. The signup form stores each normalized email once in `booking_waitlist`. Editors can read these addresses in Supabase. Sending the eventual launch email is a separate operation.
+Contact and waitlist forms save private records in Supabase. Editors use `/admin/inbox` for filtering and CSV export. Search demand reports are in `/admin/analytics`, with owner claims and updates in `/admin/owners`. The owner portal uses invited Auth accounts and approved organization memberships. Public signup stays disabled and the database claim toggle starts closed. Automated email delivery is a separate release dependency.
 
 ## Importing research CSVs
 
@@ -103,3 +105,12 @@ The directory shows 12 public brand listings per page and the admin dashboard sh
 ## Automated franchise research
 
 Run `npm run franchise:collect` for database-backed discovery and enrichment, or `npm run franchise:dry-run` to preview the work. [Collector setup, sources, CLI commands, worker settings and operations](COLLECTOR.md).
+
+
+## Phase 1 release checks
+
+Apply the Phase 1 migrations with an authorized Supabase schema owner. Use a separate Supabase project for write-enabled previews. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL`. Enable form and aggregate analytics writes with `FRANCHISEDEKHO_SERVER_SUPABASE_KEY` or `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret. Never prefix that key with `NEXT_PUBLIC_`. Vercel deployments use its forwarded client address for short-lived keyed rate-limit buckets. A deployment without a trusted ingress integration shares a bucket.
+
+Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` and `npm audit --audit-level=low`. Run `npx playwright install chromium` and `npm run test:product-browser` against a production build started in read-only fallback mode at `http://127.0.0.1:3219`. Set `FD_BROWSER_BASE_URL` for another localhost port. Exercise contact, waitlist, analytics, owner claims and storage with separate accounts on a write-enabled preview. The health endpoint at `/api/health` distinguishes a reachable database from an unavailable or unconfigured instance. Keep deployment logs and set up uptime checks in the operator environment. Test restores into an isolated database, including Auth, catalogue, storage objects and private schemas.
+
+The public site exposes a published brand at `/api/v1/brands/{slug}`. Profile previews remain discoverable in the directory. They carry noindex and are omitted from the sitemap. Recent addition statistics start at deployment of the first-publication timestamp migration. The PWA caches only its static offline notice. [Product improvement roadmap](PRODUCT_IMPROVEMENT_ROADMAP.md)

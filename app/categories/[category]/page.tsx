@@ -25,7 +25,7 @@ export default async function Page(p: Props) {
   return (
     <Directory
       collectionPath={"/categories/" + slugify(c)}
-      f={{ category: c, page: (await p.searchParams).page }}
+      f={{ category: c, published: "1", page: (await p.searchParams).page }}
       title={c + " franchises"}
     />
   );

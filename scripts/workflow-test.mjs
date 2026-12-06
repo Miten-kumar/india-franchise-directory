@@ -56,6 +56,14 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("link", { name: "Review research drafts" }).click();
+  assert.equal(
+    await page.getByLabel("Review status").inputValue(),
+    "ready_for_admin_review",
+  );
+  await visitor.goto(base + "/admin/research");
+  assert.equal(new URL(visitor.url()).pathname, "/admin/login");
+  await page.getByRole("link", { name: "Back to dashboard" }).click();
   await page.getByRole("link", { name: "Import CSV" }).click();
   const csv = [
     "name,slug,category,website,description,source_url,source_label,checked",
@@ -89,7 +97,18 @@ try {
     .getByRole("button", { name: "Validate and import drafts" })
     .click();
   await page.getByRole("alert").filter({ hasText: "Duplicate" }).waitFor();
-  await page.goto(base + "/admin/edit/" + slug);
+  await page.goto(base + "/admin/research?after=" + slug.slice(0, -1));
+  await page.getByLabel("Review status").selectOption("check_programme_evidence");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await page.waitForURL(
+    (url) =>
+      url.searchParams.get("tier") === "check_programme_evidence" &&
+      !url.searchParams.has("after"),
+  );
+  await page.goto(
+    base + "/admin/research?tier=check_programme_evidence&after=" + slug.slice(0, -1),
+  );
+  await page.getByRole("link", { name, exact: true }).click();
   async function entry(section, fill) {
     const block = page
       .locator("details")

@@ -22,6 +22,14 @@ const grams = (n: string) =>
     ),
   );
 function similar(a: string, b: string) {
+  const sharedDescriptor = "computereducation";
+  if (a.endsWith(sharedDescriptor) && b.endsWith(sharedDescriptor)) {
+    a = a.slice(0, -sharedDescriptor.length);
+    b = b.slice(0, -sharedDescriptor.length);
+    // One short acronym typo still warrants review. The common service name alone does not.
+    if (a.length === b.length && a.length >= 2 && a.length < 5)
+      return [...a].filter((char, index) => char !== b[index]).length <= 1;
+  }
   if (
     a.length < 5 ||
     b.length < 5 ||

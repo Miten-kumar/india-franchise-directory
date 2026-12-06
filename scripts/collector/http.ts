@@ -47,11 +47,73 @@ export function refreshPolicies() {
 }
 const policies = new Map<string, Promise<void>>();
 const blocked = new Set([
+  "aarogyapathcare.in",
+  "adhiraandappacoffee.com",
+  "adhiraandappacoffee.in",
+  "akoirah.com",
+  "ammaindia.com",
+  "anupamgroup.in",
+  "carvelindia.com",
+  "chainaama.in",
+  "crystalfurnitech.com",
+  "dgtlmart.com",
+  "dmodot.com",
+  "dogmaindia.com",
+  "easycharge.in",
+  "ekadentalcare.com",
+  "flyaiainstitute.com",
+  "flyiia.com",
   "franchise-association.org",
   "franchise-association.org.uk",
+  "franchisechuno.com",
+  "franchiseexpoindia.com",
   "franchiseindia.com",
   "faiindia.com",
+  "foxbrain.co.in",
+  "gametheory.in",
+  "growfranchisebusiness.com",
+  "hilicare.in",
+  "idcult.com",
+  "idlo.in",
+  "iid.org.in",
+  "joshhindia.com",
+  "labathome.in",
+  "mannarcraft.com",
+  "mannubhai.com",
+  "myecoenergy.com",
+  "nvshoppe.com",
+  "pastrypalacegoa.com",
+  "pinnacleblooms.org",
+  "pistahouse.in",
+  "punnyadhara.com",
+  "rai.net.in",
+  "reynlab.com",
+  "shutiq.com",
+  "siajewellery.com",
+  "sikaraclinics.com",
+  "sipc.in",
+  "snaprints.com",
+  "splashit.co.in",
+  "sugamgroup.com",
+  "sushainclinic.com",
+  "svastyaorganicfarms.com",
+  "sweerodelights.com",
+  "tecell.in",
+  "thesoftyco.in",
+  "trexthetoyland.com",
+  "trimhubsalons.com",
+  "tyaani.com",
+  "umangliving.com",
+  "vyaparsevakendra.in",
+  "wagamama.com",
+  "wagamama.in",
+  "westendcoffee.co",
+  "workzoneofficespaces.com",
+  "zenzindia.com",
 ]);
+export const sourceExcluded = ({ hostname }: URL) =>
+  blocked.has(getDomain(hostname) ?? hostname);
+
 type Page = {
   status: number;
   body: string;
@@ -63,7 +125,7 @@ type Page = {
 async function request(u: URL, delay: number): Promise<Page> {
   const host = u.hostname,
     key = hostKey(u.href);
-  if (blocked.has(getDomain(host) ?? host))
+  if (sourceExcluded(u))
     throw new Stop("Source terms exclude automated collection");
   const start = Math.max(Date.now(), waitUntil.get(key) ?? 0);
   waitUntil.set(key, start + delay);
@@ -197,6 +259,10 @@ async function page(raw: string, hops = 0, xml = false): Promise<Page> {
 const prohibited =
   /no scraping|(?:must not|may not|prohibit\w*|not permitted|do not|shall not|forbid\w*)[^.]{0,220}\b(scrap\w*|crawlers?|automated (?:access|means|tools|collection)|data mining|bulk (?:copy|extract))|(?:personal|non-commercial) use only/i;
 type Policy = { path: string; sha256: string };
+function policyPath(url: string, base?: string) {
+  const { pathname, search } = new URL(url, base);
+  return pathname + search;
+}
 function linkedTerms(root: Page) {
   const $ = load(root.body);
   const links = new Set<string>();
@@ -233,7 +299,7 @@ async function terms(raw: string, policy?: Policy) {
     // Unknown or changed legal terms require an operator's review before ingestion.
     if (
       !explicit ||
-      new URL(link).pathname !== new URL(explicit, root.url).pathname
+      policyPath(link) !== policyPath(explicit, root.url)
     )
       throw new Stop("Terms review needed: " + link);
     if (
@@ -243,9 +309,145 @@ async function terms(raw: string, policy?: Policy) {
   }
 }
 export const reviewedTerms: Record<string, Policy> = {
+  "anadisutra.com": {
+    path: "/pages/terms-and-conditions",
+    sha256: "0c4ba9cce2c0381b95ed24bb4aab71f0fa3019c0a292bf735e2e1a8d75fb4904",
+  },
+  "annakirana.com": {
+    path: "/terms-and-conditions/",
+    sha256: "1693d2c33530f795cf6c62aa70a51aa29809f100167dbb441c9c4e9cf4da740d",
+  },
+  "bellancesalon.com": {
+    path: "/terms-conditions/",
+    sha256: "25d6827e24730c249700073b26c856243fdaa2b20ab29083d3ce904957a67703",
+  },
+  "biryanibonkers.com": {
+    path: "/terms",
+    sha256: "fe0577040b01c55dbe2b7cdf76ecf14cc217b41b0e15486e375748712a034ede",
+  },
   "businessfranchise.in": {
     path: "/terms",
     sha256: "0d888c9a70c0d876582cfa1725dbb6298653a78892334242407af1b8060b60fb",
+  },
+  "carefirstglobal.com": {
+    path: "/policies/terms-and-conditions",
+    sha256: "f97c892c8f368ec3d0a2ee8ed911a3f97eba5919ccea28f3b65fcd2dc0239313",
+  },
+  "chatpataaffair.com": {
+    path: "/terms-and-conditions/",
+    sha256: "bb12f5a6a4c2f06266568791859350de9384e7c5dc19fbb6f853a0f7ab60a588",
+  },
+  "crunchindia.com": {
+    path: "/terms-conditions",
+    sha256: "79c8b5c2691d673688c8405f44563389c9bbaf63e72c8c43259ad74828f0cf2b",
+  },
+  "dsibtech.com": {
+    path: "/terms.html",
+    sha256: "493464a3cf01c821bd21c8c7b0ba9567f31227fb4f1c36816b7e34c384f924c1",
+  },
+  "eassylab.com": {
+    path: "/terms-of-service",
+    sha256: "fb240fc40137203327f18ac51690ba0e8c3dc7da072c08785c3170d5b1a18aca",
+  },
+  "fashiondot.in": {
+    path: "/terms-and-conditions",
+    sha256: "96f7b0630ae4a4c26d039b16efadc01097f94097008cea6951d9ee5439347ec3",
+  },
+  "flightdespatch.in": {
+    path: "/terms/",
+    sha256: "1e099095fb8d0fdd84292dfb685256a39ff5cb70999ba9b8aac299533f3214e2",
+  },
+  "gordonramsayrestaurants.com": {
+    path: "/terms-and-conditions/",
+    sha256: "5e899785514dfccbeb52ac5ba67635e5c763d55843085b67c5cf1c196965c0cf",
+  },
+  "gordonramsaystreetpizza.com": {
+    path: "/terms-conditions/",
+    sha256: "86a4ad48d1eb25beeec48df5dbdbcecf1740b4c251e9fab02303d82f72019b22",
+  },
+  "gosetu.net": {
+    path: "/legal/terms",
+    sha256: "43a58bf5e2223e13669f470f87ee1b9ec7bf9e7090288ca5c03314fe53b2f57d",
+  },
+  "hygiewash.in": {
+    path: "/terms-and-conditions",
+    sha256: "09baa3d6369a5f17955dbf7c0d20752cfda9e6db256fead7e824bfe2164b9030",
+  },
+  "internal.truww.com": {
+    path: "/Terms",
+    sha256: "f0813ea72d4b0225dfbc145a8d651b086d8411dd7c2434ab680a5c01217a3790",
+  },
+  "konsultcreative.com": {
+    path: "/wpautoterms/terms-and-conditions/",
+    sha256: "f3aa16711589acdd11ecb2c4f0cd79755113994880fe8b0add73694d6013a129",
+  },
+  "poshrobe.com": {
+    path: "/terms-conditions",
+    sha256: "814b548aeb73ea658397052cf98ead36f39a27c25936b1a4958d4421c6fa95f0",
+  },
+  "reliablecouriers.in": {
+    path: "/terms-and-conditions",
+    sha256: "2509d18f274b5445631c7e2355580f760cd7ed290db583f7111aacc0890f8e7a",
+  },
+  "roboticspro.in": {
+    path: "/terms",
+    sha256: "934dbf35668863e7e04edfaeb6150fda275db854cc6fcd61228b7e6a634958b4",
+  },
+  "sakhijewellers.com": {
+    path: "/terms-and-conditions/",
+    sha256: "7726b2d592370f8f338922fd204ebdf16113be61bd0cac542967f9bb15dcc3be",
+  },
+  "scobikart.com": {
+    path: "/policies/customer/terms-and-conditions",
+    sha256: "b486b395fd46d7ffe6764f5adde610ac31c78cf775cdc4627a8900cbc7592db4",
+  },
+  "srimanthproperties.com": {
+    path: "/terms",
+    sha256: "e79c04ebf5548ae959118dc4102c6bf647d14f60391153de2e4ce7d92c6d99d6",
+  },
+  "starburger.in": {
+    path: "/terms/",
+    sha256: "05b9bbe721300fe17b0406b8b8bb599d443dab783857ef0291ea6a180e587b54",
+  },
+  "subhnex.in": {
+    path: "/legal.php?page=tos",
+    sha256: "eed7b712e80e0e41b55c3a2d0b0a70be0666c22803674714616e8d2f70739d48",
+  },
+  "sureshift.in": {
+    path: "/terms-and-conditions/",
+    sha256: "0c1e402783ab3e3ec219a36ec24947544e96ae7a7fd16976630e3ef37f57bd3e",
+  },
+  "svcargo.in": {
+    path: "/terms-and-conditions.html",
+    sha256: "1a638163746c43469acca20a35f3a050dcf11b24fec655512552906f34d12781",
+  },
+  "truww.com": {
+    path: "/Terms",
+    sha256: "ba83ffbcd25795546b68b3d8efb181b81afaa33ee1a894400aceb574241a3e9e",
+  },
+  "udyogvikaskendra.com": {
+    path: "/policy",
+    sha256: "0f9ec82ed28771f258353b65142d928b7d957b1a13cd035e2270b32978352c9b",
+  },
+  "vgpcyberkingdom.in": {
+    path: "/terms-conditions/",
+    sha256: "d0f7b8270c6b746200dc8d8102ce662c42988e20574475119ced8a50326962e1",
+  },
+  "viprasoftaviation.com": {
+    path: "/terms-of-use",
+    sha256: "4feb0142221f240f8370b259bf9c97f9a190c70fd35b484f8505993015be598a",
+  },
+  "wewash.co.in": {
+    path: "/termsconditions",
+    sha256: "834a040ace16e33da363d97bccc08cecbb570392d0416b8f68ea2ace2781ac78",
+  },
+  "workloft.in": {
+    path: "/terms-and-conditions",
+    sha256: "de0af6fb924418411a7c0d9ec946078ab6bd3a55312da6717be8c7cf2fdf9dd3",
+  },
+  "zuruzuru.in": {
+    path: "/terms",
+    sha256: "3d21594ba52545e55b8cadf423596c869f4b84cf276a620108da3f6e1b71db9d",
   },
 };
 export async function html(url: string, xml = false) {
@@ -262,7 +464,7 @@ export async function html(url: string, xml = false) {
     if (
       !known ||
       hostKey(link) !== hostKey(url) ||
-      new URL(link).pathname !== known.path
+      policyPath(link) !== policyPath(known.path, result.url)
     )
       throw new Stop("Terms review needed: " + link);
   }

@@ -1,9 +1,12 @@
 import pg from "pg";
 import { createHash } from "node:crypto";
+import { getDomain } from "tldts";
 import { slugify, brandSchema } from "../../lib/catalog";
 import { searchText } from "../../lib/search";
 import { operatorFor } from "./operators";
 import { match, nameKey } from "./identity";
+import { hostKey } from "./http";
+import { programmeKey } from "./programmes";
 import type { Category, Identity, Lead, Result, Task } from "./types";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function taskKey(t: Task) {
@@ -33,10 +36,16 @@ export async function connect() {
     connectionString: url,
     application_name: "franchisedekho-collector",
     connectionTimeoutMillis: 12000,
+    query_timeout: 60_000,
   });
   await db.connect();
-  await db.query("set role franchise_collector");
-  return db;
+  try {
+    await db.query("set role franchise_collector");
+    return db;
+  } catch (error) {
+    await db.end();
+    throw error;
+  }
 }
 export async function identities(db: pg.Client): Promise<Identity[]> {
   return (
@@ -54,16 +63,38 @@ export async function dbSeeds(
 ): Promise<Task[]> {
   const tasks: Task[] = [];
   if (mode === "discover") return tasks;
-  if (sources.includes("catalog")) {
+  const draftsOnly = sources.includes("drafts") && !sources.includes("catalog");
+  if (sources.includes("catalog") || draftsOnly) {
     const rows = (
       await db.query(
-        `select slug,profile from public.brands where ($1::text is null or profile->>'category'=$1) order by slug`,
-        [category ?? null],
+        `select b.slug,b.profile,array(select i.source_url from public.brand_research_intake i
+           where i.brand_slug=b.slug and $2 order by i.received_at desc,i.source_url) intake_urls
+         from public.brands b
+         where ($1::text is null or b.profile->>'category'=$1)
+           and (not $2 or b.status='draft')
+         order by b.slug`,
+        [category ?? null, draftsOnly],
       )
     ).rows;
     for (const b of rows) {
       const p = b.profile,
         domain = new URL(p.website).hostname.replace(/^www\./, "");
+      let intakeUrl: string | undefined;
+      const site = getDomain(domain, { allowPrivateDomains: true });
+      for (const link of b.intake_urls as string[]) {
+        try {
+          const url = new URL(link);
+          if (
+            url.protocol === "https:" && !url.username && !url.password &&
+            site && site === getDomain(url.hostname, { allowPrivateDomains: true })
+          ) {
+            intakeUrl = url.href;
+            break;
+          }
+        } catch {
+          // A legacy intake URL may be malformed. The known website remains available.
+        }
+      }
       const src = p.sources.find(
         (s: { url: string }) =>
           new URL(s.url).hostname.replace(/^www\./, "") === domain &&
@@ -72,12 +103,16 @@ export async function dbSeeds(
       const lead: Lead = {
         slug: b.slug,
         name: p.name,
-        url: src?.url ?? p.website,
+        url: intakeUrl ?? src?.url ?? p.website,
         category: p.category,
         source: p.website,
         official: true,
       };
-      tasks.push({ kind: mode === "deduplicate" ? "match" : "official", lead });
+      tasks.push({
+        kind: mode === "deduplicate" ? "match" : "official",
+        lead,
+        ...(draftsOnly ? { existingDraft: true } : {}),
+      });
     }
   }
   if (sources.includes("candidates")) {
@@ -118,6 +153,93 @@ export async function dbSeeds(
   }
   return tasks;
 }
+
+export async function alternativeProgrammeSeeds(db: pg.Client, category?: Category): Promise<Task[]> {
+  const { rows } = await db.query<{
+    slug: string;
+    name: string;
+    category: Category;
+    website: string;
+    urls: string[];
+  }>(`select b.slug,b.profile->>'name' name,b.profile->>'category' category,
+    b.profile->>'website' website,array(
+      select s->>'url' from jsonb_array_elements(b.profile->'sources') s
+      union select i.source_url from public.brand_research_intake i where i.brand_slug=b.slug
+    ) urls
+    from public.brands b where b.status='draft'
+    and ($1::text is null or b.profile->>'category'=$1) order by b.slug`, [category ?? null]);
+  return rows.flatMap(({ slug, name, website, category, urls }) => {
+    const domain = getDomain(website, { allowPrivateDomains: true });
+    return [...new Set([...urls, website])].flatMap((url): Task[] => {
+      if (!domain || !programmeKey(url) || getDomain(url, { allowPrivateDomains: true }) !== domain) return [];
+      return [{ kind: "official", existingDraft: true, lead: { slug, name, url, source: website, category, official: true } }];
+    });
+  });
+}
+
+export async function uncheckedProgrammeSeeds(db: pg.Client, category?: Category): Promise<Task[]> {
+  const { rows } = await db.query<{ payload: Lead }>(`select l.payload
+    from private.collection_leads l
+    where l.brand_slug is null and cardinality(l.possible_matches)=0 and l.checked_at is null
+    and ($1::text is null or l.payload->>'category'=$1)
+    and (l.url is not null or (l.payload->>'entity' ~ '^Q[0-9]+$' and not exists (
+      select 1 from private.collection_tasks t where t.payload->>'kind'='entity'
+      and t.payload->'lead'->>'entity'=l.payload->>'entity'
+    )))
+    order by l.key`, [category ?? null]);
+  return rows.flatMap(({ payload: lead }): Task[] => {
+    if (lead.url) return [{ kind: "official", lead }];
+    if (!lead.entity) return [];
+    return [{ kind: "entity", lead, url: "https://www.wikidata.org/wiki/Special:EntityData/" + lead.entity + ".json" }];
+  });
+}
+
+export async function attachProgrammeIdentities(db: pg.Client, tasks: Task[]) {
+  if (!tasks.length) return tasks;
+  const { rows } = await db.query<{ slug: string; status: string; profile: { name: string; website: string; category: Category } }>(
+    "select slug,status,profile from public.brands",
+  );
+  const identitiesByDomain = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const domain = getDomain(row.profile.website, { allowPrivateDomains: true });
+    if (!domain) continue;
+    const sameSite = identitiesByDomain.get(domain) ?? [];
+    sameSite.push(row);
+    identitiesByDomain.set(domain, sameSite);
+  }
+  return tasks.map((task) => {
+    const lead = task.lead;
+    const domain = lead?.url && getDomain(lead.url, { allowPrivateDomains: true });
+    const candidates = domain && identitiesByDomain.get(domain);
+    if (!lead || !candidates || candidates.length !== 1) return task;
+    const [{ slug, status, profile }] = candidates;
+    if (status !== "draft" || (lead.name && nameKey(lead.name) !== nameKey(profile.name))) return task;
+    return {
+      ...task,
+      existingDraft: true,
+      lead: { ...lead, slug, name: profile.name, category: profile.category, official: true },
+    };
+  });
+}
+
+export async function programmeHistory(db: pg.Client) {
+  const { rows } = await db.query<{ key: string; kind: string; url: string; error: string | null }>(`select distinct key,
+    payload->>'kind' kind,coalesce(payload->>'url',payload->'lead'->>'url') url,error
+    from private.collection_tasks`);
+  const scheduled = new Set<string>();
+  const attempted = new Set<string>();
+  const restrictedHosts = new Set<string>();
+  for (const { key: task, kind, url, error } of rows) {
+    scheduled.add(task);
+    if (kind !== "official") continue;
+    const key = programmeKey(url);
+    if (!key) continue;
+    attempted.add(key);
+    if (error && /^(?:Source terms exclude automated collection|Site terms restrict collection|Terms review needed|External terms require policy review|Robots policy unavailable)/.test(error))
+      restrictedHosts.add(hostKey(url));
+  }
+  return { attempted, restrictedHosts, scheduled };
+}
 export async function enqueue(db: pg.Client, id: string, tasks: Task[]) {
   if (!tasks.length) return;
   const items = tasks.map((t) => ({ key: taskKey(t), payload: t }));
@@ -127,6 +249,49 @@ export async function enqueue(db: pg.Client, id: string, tasks: Task[]) {
     [id, JSON.stringify(items)],
   );
 }
+
+export type DraftCheck = {
+  key: string;
+  lead?: Lead;
+  status: "done" | "blocked" | "pending" | "failed";
+  error?: string;
+  retry: number;
+  reason: string;
+  events: { event: string; details: Record<string, unknown> }[];
+};
+
+export async function recordDraftChecks(db: pg.Client, run: string, checks: DraftCheck[]) {
+  if (!checks.length) return;
+  const batch = checks.map(({ key, lead, status, error, retry, reason, events }) => ({
+    key, status, error, retry, reason, events,
+    lead_key: lead ? leadKey(lead) : null,
+    name: lead?.name, url: lead?.url, source: lead?.source,
+    slug: lead?.slug, payload: lead,
+  }));
+  await db.query(
+    `with checks as (
+       select * from jsonb_to_recordset($2) as x(key text,status text,error text,retry integer,
+         reason text,events jsonb,lead_key text,name text,url text,source text,slug text,payload jsonb)
+     ), leads as (
+       insert into private.collection_leads as previous
+         (key,name,url,discovered_at,payload,brand_slug,reason,checked_at)
+       select lead_key,name,url,source,payload,slug,reason,now() from checks where lead_key is not null
+       on conflict (key) do update set name=coalesce(excluded.name,previous.name),
+         verification='unverified',brand_slug=excluded.brand_slug,possible_matches='{}',
+         reason=excluded.reason,checked_at=excluded.checked_at
+       where previous.verification<>'official_evidence'
+     ), tasks as (
+       update private.collection_tasks t set status=x.status,attempts=t.attempts+1,error=x.error,
+         available_at=clock_timestamp()+x.retry*interval '1 millisecond'
+       from checks x where t.run_id=$1 and t.key=x.key
+     )
+     insert into private.collection_audit(run_id,task_key,event,details)
+     select $1,x.key,e.event,e.details from checks x
+     cross join lateral jsonb_to_recordset(x.events) as e(event text,details jsonb)`,
+    [run, JSON.stringify(batch)],
+  );
+}
+
 async function leadRow(db: pg.Client, l: Lead) {
   const key = leadKey(l);
   const inserted = await db.query(
@@ -136,6 +301,40 @@ async function leadRow(db: pg.Client, l: Lead) {
   );
   return { key, inserted: inserted.rowCount === 1 };
 }
+
+async function discoveredLeads(db: pg.Client, leads: Lead[], rows: Identity[]) {
+  if (!leads.length) return [];
+  const sightings = leads.map((lead) => ({ key: leadKey(lead), lead, identity: match(lead, rows) }));
+  const deduplicated = new Map<string, (typeof sightings)[number]>();
+  for (const sighting of sightings)
+    if (!deduplicated.has(sighting.key)) deduplicated.set(sighting.key, sighting);
+  const records = JSON.stringify([...deduplicated.values()].map(({ key, lead, identity }) => ({
+    key,
+    name: lead.name,
+    url: lead.url,
+    source: lead.source,
+    brand_slug: identity.slug,
+    possible_matches: identity.candidates,
+    payload: lead,
+  })));
+  const { rows: inserted } = await db.query<{ key: string }>(`insert into private.collection_leads
+    (key,name,url,discovered_at,payload,brand_slug,possible_matches,verification)
+    select key,name,url,source,payload,brand_slug,possible_matches,
+      case when cardinality(possible_matches)>0 then 'ambiguous' else 'unverified' end
+    from jsonb_to_recordset($1) as x(key text,name text,url text,source text,payload jsonb,brand_slug text,possible_matches text[])
+    on conflict do nothing returning key`, [records]);
+  const newlyInserted = new Set(inserted.map(({ key }) => key));
+  await db.query(`update private.collection_leads l set
+      brand_slug=coalesce(l.brand_slug,x.brand_slug),
+      possible_matches=case when cardinality(x.possible_matches)>0 then x.possible_matches else l.possible_matches end,
+      verification=case when cardinality(x.possible_matches)>0 and l.verification='unverified' then 'ambiguous' else l.verification end
+    from jsonb_to_recordset($1) as x(key text,brand_slug text,possible_matches text[])
+    where l.key=x.key and not(l.key=any($2::text[]))
+      and (x.brand_slug is not null or cardinality(x.possible_matches)>0)`,
+  [records,[...newlyInserted]]);
+  return sightings.map((sighting) => ({ ...sighting, inserted: newlyInserted.delete(sighting.key) }));
+}
+
 export async function record(
   db: pg.Client,
   t: Task,
@@ -147,19 +346,7 @@ export async function record(
 ) {
   const children = [...(r.tasks ?? [])];
   const events: { event: string; details: Record<string, unknown> }[] = [];
-  for (const l of r.leads ?? []) {
-    const { key, inserted } = await leadRow(db, l);
-    const identity = match(l, rows);
-    if (identity.ambiguous)
-      await db.query(
-        "update private.collection_leads set possible_matches=$2,verification=case when verification='unverified' then 'ambiguous' else verification end where key=$1",
-        [key, identity.candidates],
-      );
-    else if (identity.slug)
-      await db.query(
-        "update private.collection_leads set brand_slug=coalesce(brand_slug,$2) where key=$1",
-        [key, identity.slug],
-      );
+  for (const { lead: l, inserted, identity } of await discoveredLeads(db, r.leads ?? [], rows)) {
     events.push({
       event: "discovered",
       details: {
@@ -192,7 +379,7 @@ export async function record(
     reason = r.reason ?? "Missing first-party Indian franchise evidence",
     slug = identity.slug;
   let verified = false;
-  if (identity.ambiguous) {
+  if (identity.ambiguous || (t.existingDraft && t.kind === "official" && slug !== l.slug)) {
     action = "ambiguous";
     reason = "Identity requires review";
   } else if (t.kind === "match" || mode === "discover") {
@@ -271,7 +458,12 @@ export async function record(
           : (
               await db.query(
                 "select private.collector_save($1,$2,$3,$4) result",
-                [target, profile, e.url, !slug],
+                [
+                  target,
+                  t.existingDraft ? { website: profile.website, models: profile.models } : profile,
+                  e.url,
+                  !t.existingDraft && !slug,
+                ],
               )
             ).rows[0].result;
       action = result.action;
@@ -370,7 +562,7 @@ export async function record(
         slug ?? null,
         identity.candidates,
         reason,
-        r.unavailable ?? false,
+        r.unavailable || (t.existingDraft === true && !verified),
       ],
     );
   }

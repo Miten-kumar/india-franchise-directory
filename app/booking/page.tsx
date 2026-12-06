@@ -1,34 +1,45 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock } from "lucide-react";
-import { WaitlistForm } from "@/components/waitlist-form";
-import { connected } from "@/lib/db";
+import { IntakeForm } from "@/components/waitlist-form";
+import { contactEmail, waitlistTopics } from "@/lib/intake";
+import { acceptsPublicWrites } from "@/lib/write-db";
 export const metadata: Metadata = {
-  title: "Franchise booking waitlist",
+  title: "Franchise waitlist",
   description:
-    "Join FranchiseDekho’s waitlist to hear when franchise booking becomes available in India.",
+    "Register interest in franchise booking, brand listing, buying, selling or marketplace access.",
   alternates: { canonical: "/booking" },
 };
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ interest?: string }>;
+}) {
+  const interest = (await searchParams).interest;
+  const initial =
+    interest && Object.hasOwn(waitlistTopics, interest) ? interest : "book";
   return (
     <div className="container page booking-page">
       <nav className="crumb" aria-label="Breadcrumb">
         <Link href="/">Discover</Link>
-        <span>/</span> Franchise booking
+        <span>/</span> Waitlist
       </nav>
       <div className="booking-launch">
         <div className="booking-story">
-          <span className="booking-status">
-            <CalendarClock size={16} />
-            Coming soon
-          </span>
-          <h1>Franchise booking</h1>
+          <h1>Franchise waitlist</h1>
           <p>
-            We’re building a way to book through FranchiseDekho. Leave your email
-            to hear when it’s ready.
+            Franchise booking, buying, selling and brand accounts are coming
+            later. Join the waitlist for the feature you’re interested in.
+          </p>
+          <p>
+            Questions? Email{" "}
+            <a href={"mailto:" + contactEmail}>{contactEmail}</a>.
           </p>
         </div>
-        <WaitlistForm enabled={connected} />
+        <IntakeForm
+          enabled={acceptsPublicWrites}
+          initial={initial}
+          type="waitlist"
+        />
       </div>
     </div>
   );

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowUpRight, ChevronRight, Globe } from "lucide-react";
-import { slugify } from "@/lib/catalog";
-import { defaultCover } from "@/lib/covers";
+import { categories, slugify } from "@/lib/catalog";
+import { placeholderCover } from "@/lib/covers";
 import type { BrandPreview } from "@/lib/db";
 import { CoverImage } from "./cover-image";
 
 export function PreviewProfile({ brand }: { brand: BrandPreview }) {
-  const cover = defaultCover(brand);
+  const cover = placeholderCover(brand);
   const categoryPath = "/categories/" + slugify(brand.category);
   return (
     <div className="container page">
@@ -35,7 +35,9 @@ export function PreviewProfile({ brand }: { brand: BrandPreview }) {
             </a>
           )}
         </div>
-        <div className="profile-cover">
+        <div
+          className={"profile-cover cat-" + categories.indexOf(brand.category)}
+        >
           <CoverImage
             cover={cover}
             fallback={cover}

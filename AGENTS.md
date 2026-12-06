@@ -7,3 +7,5 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+Read [FranchiseDekho product context](docs/PRODUCT_CONTEXT.md) before changing directory search, research, editorial workflows or publication rules. Keep it current when those behaviours change.

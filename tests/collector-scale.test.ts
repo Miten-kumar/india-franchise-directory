@@ -6,6 +6,9 @@ import {
 } from "../scripts/collector/brand-index";
 import { directoryMap, listPages, seeds } from "../scripts/collector/sources";
 import { taskKey } from "../scripts/collector/store";
+import { distinctBrandScope, freshProgrammes, programmeKey, programmes } from "../scripts/collector/programmes";
+import { match } from "../scripts/collector/identity";
+import type { Identity } from "../scripts/collector/types";
 import { states } from "../lib/catalog";
 import cities from "../data/geography/india-cities.json";
 import { readFileSync } from "node:fs";
@@ -101,4 +104,37 @@ test("geography covers every jurisdiction and the existing export keeps its 27 c
       .split(",").length,
     27,
   );
+});
+
+test("incremental programme work skips prior URLs and restricted hosts without trusting discovery input", () => {
+  const candidates = programmes([
+    { url: "https://www.example.org/franchise/#form", name: "An example", searched: ["Kerala"] },
+    { url: "https://example.org/partner" },
+    { url: "https://example.org/partner/" },
+    { url: "https://restricted.org/apply" },
+    { url: "https://www.workzoneofficespaces.com/franchise/" },
+  ]);
+  assert.deepEqual(candidates[0].searched, ["Kerala"]);
+  assert.equal(candidates[0].lead?.official, undefined);
+  assert.throws(() => programmes([{ url: "https://example.org", official: true }]));
+  assert.deepEqual(freshProgrammes(candidates, new Set([programmeKey("https://example.org/franchise")!]), new Set(["restricted.org"])), [candidates[1]]);
+});
+
+test("shared website review only clears explicitly reviewed distinct brand paths", () => {
+  const make = (name: string, slug: string, path: string, aliases: string[] = []): Identity => ({
+    name, slug, website: "https://www.example.org" + path, aliases,
+  });
+  const brand = make("Marigold Hotels", "marigold-hotels", "/marigold");
+  const owner = make("Example Hospitality", "example-hospitality", "/");
+  const sibling = make("Seaside Stays", "seaside-stays", "/seaside");
+  const lead = { name: brand.name, source: brand.website, url: brand.website };
+  const rows = [owner, sibling];
+  assert.equal(match(lead, distinctBrandScope(brand, rows, [owner.slug])).ambiguous, true);
+  assert.deepEqual(distinctBrandScope(brand, rows, [owner.slug, sibling.slug]), []);
+  assert.throws(() => distinctBrandScope(brand, rows, ["unknown"]), /unknown brand/);
+  assert.throws(() => distinctBrandScope({ ...brand, website: owner.website }, rows, [owner.slug]), /branded website path/);
+  const nested = make("Marigold Airport", "marigold-airport", "/marigold/airport");
+  assert.throws(() => distinctBrandScope(brand, [nested], [nested.slug]), /separate brand names and website paths/);
+  const alias = make("Old Brand", "old-brand", "/old-brand", [brand.name]);
+  assert.throws(() => distinctBrandScope(brand, [alias], [alias.slug]), /separate brand names and website paths/);
 });

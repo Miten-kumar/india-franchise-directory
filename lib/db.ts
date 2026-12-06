@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -74,41 +75,68 @@ function toBrand(r: Row): Brand {
     })),
   };
 }
+const pageSize = 250;
+const publicCache = { revalidate: 60, tags: ["public-catalogue"] };
+
+const publishedBrandPage = unstable_cache(async (start: number) => {
+  const { data, error, count } = await publicDb()
+    .from("brands").select(columns, start === 0 ? { count: "exact" } : {})
+    .eq("status", "published").order("slug").range(start, start + pageSize - 1);
+  if (error) throw Error("Unable to load published brands.");
+  return { rows: (data as unknown as Row[]).map(toBrand), count };
+}, ["directory-published-page"], publicCache);
+
+async function publicPages<T extends { slug: string }>(read: (start: number) => Promise<{ rows: T[]; count: number | null }>) {
+  const first = await read(0);
+  const starts = Array.from({ length: Math.max(0, Math.ceil((first.count ?? 0) / pageSize) - 1) },
+    (_, index) => (index + 1) * pageSize);
+  const rows = [...first.rows];
+  for (let index = 0; index < starts.length; index += 4) {
+    const pages = await Promise.all(starts.slice(index, index + 4).map(read));
+    for (const page of pages) rows.push(...page.rows);
+  }
+  return [...new Map(rows.map((row) => [row.slug, row])).values()];
+}
+
 export const listBrands = cache(async (admin = false): Promise<Brand[]> => {
-  if (!connected && !admin)
+  if (!admin) {
+    if (connected) return publicPages(publishedBrandPage);
     return raw.map((x) => {
       const p = brandSchema.parse(x);
       return {
         ...p,
         status: "published",
         reviewed: false,
-        updated: p.sources
-          .map((s) => s.checked)
-          .sort()
-          .at(-1)!,
+        updated: p.sources.map((s) => s.checked).sort().at(-1)!,
         revision: 1,
         confirmation: null,
       };
     });
-  const db = admin ? await adminDb() : publicDb();
+  }
+  const db = await adminDb();
   const all: Brand[] = [];
   for (let start = 0; ; start += 500) {
-    let query = db
-      .from("brands")
-      .select(columns)
-      .order("slug")
-      .range(start, start + 499);
-    if (!admin) query = query.eq("status", "published");
-    const { data, error } = await query;
-    if (error)
-      throw new Error(
-        "Catalogue unavailable. Check the Supabase connection and migrations.",
-      );
+    const { data, error } = await db.from("brands").select(columns).order("slug").range(start, start + 499);
+    if (error) throw Error("Unable to load editorial brands.");
     all.push(...(data as unknown as Row[]).map(toBrand));
-    if (data.length < 500) break;
+    if (data.length < 500) return all;
   }
-  return all;
 });
+
+export const listListedAddressCities = unstable_cache(async () => {
+  if (!connected) return [];
+  const db = publicDb();
+  const locations: { brand_slug: string; city: string; state: string; source: string }[] = [];
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await db.from("brand_outlets")
+      .select("brand_slug,city,state,source").eq("listing_status", "listed")
+      .order("brand_slug").order("outlet_key").range(start, start + 499);
+    if (error?.code === "PGRST205" || error?.code === "42P01") return [];
+    if (error) throw Error("Unable to load locations from listed addresses.");
+    locations.push(...data);
+    if (data.length < 500) return locations;
+  }
+}, ["directory-listed-address-cities"], publicCache);
 
 export const getBrand = cache(
   async (slug: string, admin = false): Promise<Brand | null> => {
@@ -130,23 +158,28 @@ export type BrandPreview = PreviewSummary & {
   website: string | null;
   revision: number;
 };
-export const listPreviewIdentities = cache(
-  async (): Promise<PreviewSummary[]> => {
-    if (!connected) return [];
-    const db = publicDb();
-    const rows: PreviewSummary[] = [];
-    for (let start = 0; ; start += 500) {
-      const { data, error } = await db
-        .from("brand_previews")
-        .select("slug,name,category,updated")
-        .order("slug")
-        .range(start, start + 499);
-      if (error) throw Error(error.message);
-      rows.push(...data);
-      if (data.length < 500) return rows;
-    }
-  },
-);
+const releasedPreviewPage = unstable_cache(async (start: number) => {
+  const { data, error, count } = await publicDb()
+    .from("brand_previews").select("slug,name,category,updated", start === 0 ? { count: "exact" } : {})
+    .order("slug").range(start, start + pageSize - 1);
+  if (error) throw Error("Unable to load released previews.");
+  return { rows: data as PreviewSummary[], count };
+}, ["directory-released-preview-page"], publicCache);
+export const listPreviewIdentities = cache(() => connected ? publicPages(releasedPreviewPage) : Promise.resolve([]));
+export const listPublicSearchIdentities = cache(async () => {
+  if (!connected) return listBrands();
+  const db = publicDb();
+  const rows: (PreviewIdentity)[] = [];
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await db.from("brands")
+      .select("slug,name:profile->>name,category:profile->>category")
+      .eq("status", "published").order("slug").range(start, start + 499);
+    if (error) throw Error("Unable to load brand search suggestions.");
+    rows.push(...data as typeof rows);
+    if (data.length < 500) return rows;
+  }
+});
+
 export const getPublicProfile = cache(
   async (slug: string): Promise<Brand | BrandPreview | null> => {
     const published = await getBrand(slug);
@@ -160,3 +193,20 @@ export const getPublicProfile = cache(
     return data && { ...data, kind: "preview" };
   },
 );
+
+export async function getBrandOutlets(slug: string) {
+  if (!connected) return null;
+  const { data, count, error } = await publicDb()
+    .from("brand_outlets")
+    .select("outlet_key,name,address,state,city,source,checked_on,ownership", {
+      count: "exact",
+    })
+    .eq("brand_slug", slug)
+    .eq("listing_status", "listed")
+    .order("state")
+    .order("city")
+    .order("outlet_key")
+    .limit(25);
+  if (error || !data?.length) return null;
+  return { rows: data, count: count ?? data.length };
+}
