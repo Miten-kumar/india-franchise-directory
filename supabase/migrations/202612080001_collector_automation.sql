@@ -96,3 +96,31 @@ from private.collection_draft_readiness r
 where r.readiness = 'ready_for_admin_review';
 
 grant select on private.collection_publication_candidates to franchise_collector;
+
+-- What a visitor can actually learn from a published profile. The enrichment phase
+-- moves these figures; a brand count on its own does not describe the catalogue's
+-- worth. Exposed as a view so the collector role reads it without being granted the
+-- catalogue's geography tables.
+create view private.collection_catalogue_answers as
+select b.slug, b.status,
+  exists (select 1 from jsonb_array_elements(coalesce(b.profile->'models','[]'::jsonb)) m
+    where (m->>'minInvestment') is not null) has_investment,
+  exists (select 1 from jsonb_array_elements(coalesce(b.profile->'models','[]'::jsonb)) m
+    where (m->>'fee') is not null) has_fee,
+  exists (select 1 from jsonb_array_elements(coalesce(b.profile->'models','[]'::jsonb)) m
+    where (m->>'royalty') is not null) has_royalty,
+  exists (select 1 from jsonb_array_elements(coalesce(b.profile->'models','[]'::jsonb)) m
+    where (m->>'area') is not null) has_area,
+  exists (select 1 from public.outlet_locations o where o.brand_slug = b.slug) has_outlet_city,
+  nullif(b.profile->>'application','') is not null has_enquiry_link,
+  -- A brand counts as asked once an enrichment pass has checked its own site under
+  -- its slug, even when that site publishes no figure: the phase ends when every
+  -- brand has been asked, not when every brand has an answer. Discovery checks do
+  -- not count, because they were looking for the brand, not for its commercial terms.
+  exists (select 1 from private.collection_tasks t
+    join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+    where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug
+      and t.status = 'done') site_checked
+from public.brands b;
+
+grant select on private.collection_catalogue_answers to franchise_collector;

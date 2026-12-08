@@ -22,6 +22,7 @@ const { values: a } = parseArgs({
     sources: { type: "string" },
     once: { type: "boolean" },
     "no-publish": { type: "boolean" },
+    "enrich-only": { type: "boolean" },
   },
 });
 
@@ -34,6 +35,10 @@ const reviewLimit = Number(a["review-limit"] ?? process.env.COLLECTOR_REVIEW_LIM
 if (!Number.isSafeInteger(reviewLimit) || reviewLimit < 1 || reviewLimit > 200)
   throw Error("Invalid --review-limit");
 const sources = a.sources ?? process.env.COLLECTOR_SOURCES ?? "";
+// Hold the loop in phase one even after the backlog clears, for a run that is only
+// meant to deepen what the catalogue already holds.
+const enrichOnly =
+  a["enrich-only"] ?? (process.env.COLLECTOR_ENRICH_ONLY ?? "").toLowerCase() === "on";
 
 let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"])
@@ -104,6 +109,31 @@ async function verifiedPublished() {
   }
 }
 
+/**
+ * How many catalogue brands have never had their own site checked for the commercial
+ * detail a visitor actually asks for: what it costs, what the fee and royalty are, how
+ * much space and staff it needs, and where it already trades.
+ *
+ * While this is above zero the loop enriches what the catalogue already holds and does
+ * not go looking for new brands. A directory of 4,000 names with no investment figure
+ * answers nobody's question, and the comparison and filter features have nothing to
+ * work on. Depth first, then breadth.
+ */
+async function enrichmentBacklog() {
+  const db = await connect();
+  try {
+    const { rows } = await db.query<{ pending: number; incomplete: number; total: number }>(
+      `select count(*) filter (where not site_checked)::int pending,
+         count(*) filter (where not has_investment)::int incomplete,
+         count(*)::int total
+       from private.collection_catalogue_answers`,
+    );
+    return rows[0];
+  } finally {
+    await db.end();
+  }
+}
+
 async function report(
   phase: Parameters<typeof heartbeat>[1],
   details: Record<string, unknown>,
@@ -127,22 +157,63 @@ async function cycle(count: number) {
     await report("stopped", { cycle: count, verified_published: published, reason: "target met" });
     return { done: true, published };
   }
-  await report("collecting", { cycle: count, verified_published: published, target });
+  // Phase one fills in the catalogue the site already shows. Phase two looks for
+  // brands it does not hold yet, and only starts once phase one has nothing left.
+  const backlog = await enrichmentBacklog();
+  const phase = enrichOnly || backlog.pending > 0 ? "enrich" : "discover";
+  log("phase", {
+    phase,
+    brands_never_checked: backlog.pending,
+    brands_without_investment: backlog.incomplete,
+    catalogue: backlog.total,
+  });
+  await report("collecting", {
+    cycle: count,
+    phase,
+    verified_published: published,
+    target,
+    brands_never_checked: backlog.pending,
+    brands_without_investment: backlog.incomplete,
+  });
+  if (phase === "discover" && !enrichOnly && backlog.pending === 0 && count > 1)
+    log("enrichment_phase_complete", {
+      catalogue: backlog.total,
+      still_without_investment: backlog.incomplete,
+    });
 
   const collect = await stage(
     "cli.ts",
-    [
-      "worker",
-      "--once",
-      "--target",
-      String(target),
-      "--max-seconds",
-      String(collectSeconds),
-      ...(sources ? ["--source", sources] : []),
-    ],
+    phase === "enrich"
+      ? [
+          // The worker, not a plain enrich pass, because a bounded cycle leaves its
+          // queue paused and only the worker picks that queue up again. Otherwise every
+          // cycle would re-queue the whole backlog and work through the same first few.
+          "worker",
+          "--once",
+          // "incomplete" seeds only the brands whose own site has never been read,
+          // so the backlog drains instead of restarting from the top each cycle.
+          // Earlier attempts that robots or terms once blocked are retried, because
+          // the seed is keyed on the result, not on whether a task was queued before.
+          "--source",
+          "incomplete,alternatives",
+          "--target",
+          String(target),
+          "--recheck",
+          "--max-seconds",
+          String(collectSeconds),
+        ]
+      : [
+          "worker",
+          "--once",
+          "--target",
+          String(target),
+          "--max-seconds",
+          String(collectSeconds),
+          ...(sources ? ["--source", sources] : []),
+        ],
     collectSeconds + 600,
   );
-  log("collect_stage", { code: collect.code });
+  log("collect_stage", { phase, code: collect.code });
   if (stopping) return { done: false, published };
 
   await report("reviewing", { cycle: count, verified_published: published, target });

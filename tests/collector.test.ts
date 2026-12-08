@@ -60,7 +60,7 @@ test("the draft pass uses a first-party intake URL and marks the task as draft s
   const db = {
     async query(statement: string, values: unknown[]) {
       assert.match(statement, /b.status='draft'/);
-      assert.deepEqual(values, ["Education", true]);
+      assert.deepEqual(values, ["Education", true, false]);
       return { rows: [{
         slug: "education-brand",
         profile: { name: "Education Brand", website: "https://brand.co.in/", category: "Education", sources: [] },
@@ -73,6 +73,26 @@ test("the draft pass uses a first-party intake URL and marks the task as draft s
   assert.equal(task.existingDraft, true);
   assert.equal(task.lead?.slug, "education-brand");
   assert.equal(task.lead?.url, "https://join.brand.co.in/apply");
+});
+test("the depth-first pass seeds only brands whose own site has never been read", async () => {
+  let statement = "";
+  const db = {
+    async query(sql: string, values: unknown[]) {
+      statement = sql;
+      assert.deepEqual(values, [null, false, true]);
+      return { rows: [{
+        slug: "thin-brand",
+        profile: { name: "Thin Brand", website: "https://thin.co.in/", category: "Retail", sources: [] },
+        intake_urls: [],
+      }] };
+    },
+  } as unknown as Parameters<typeof dbSeeds>[0];
+
+  const [task] = await dbSeeds(db, "enrich", ["incomplete", "alternatives"]);
+  assert.match(statement, /collection_catalogue_answers/);
+  assert.match(statement, /not a\.site_checked/);
+  assert.equal(task.kind, "official");
+  assert.equal(task.lead?.slug, "thin-brand");
 });
 test("same domain with different programmes, fuzzy names, and conflicting domains need human review", () => {
   const rows = [

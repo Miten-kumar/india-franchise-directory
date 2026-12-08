@@ -66,7 +66,11 @@ export async function dbSeeds(
   const tasks: Task[] = [];
   if (mode === "discover") return tasks;
   const draftsOnly = sources.includes("drafts") && !sources.includes("catalog");
-  if (sources.includes("catalog") || draftsOnly) {
+  // "incomplete" is the depth-first seed: only brands whose own site has never been read
+  // for the commercial programme. It drains as those checks succeed, so a repeating loop
+  // makes progress instead of re-queueing the catalogue from the top each cycle.
+  const incompleteOnly = sources.includes("incomplete") && !sources.includes("catalog");
+  if (sources.includes("catalog") || draftsOnly || incompleteOnly) {
     const rows = (
       await db.query(
         `select b.slug,b.profile,array(select i.source_url from public.brand_research_intake i
@@ -74,8 +78,10 @@ export async function dbSeeds(
          from public.brands b
          where ($1::text is null or b.profile->>'category'=$1)
            and (not $2 or b.status='draft')
+           and (not $3 or exists (select 1 from private.collection_catalogue_answers a
+             where a.slug=b.slug and not a.site_checked))
          order by b.slug`,
-        [category ?? null, draftsOnly],
+        [category ?? null, draftsOnly, incompleteOnly],
       )
     ).rows;
     for (const b of rows) {

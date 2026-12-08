@@ -34,6 +34,7 @@ export const sourceNames = [
   "wikipedia",
   "probe",
   "catalog",
+  "incomplete",
   "drafts",
   "alternatives",
   "unchecked",

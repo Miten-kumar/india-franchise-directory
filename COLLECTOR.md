@@ -150,9 +150,36 @@ A task limit pauses a job at a durable checkpoint. Request limits apply to work 
 
 Publication manifests contain the approved `profile`, the reviewed `revision` and an `evidenceReview` note for each record. Revision zero stages a new draft before publishing. Use `--new-only` for newly reviewed brands with no geography edits. Identity checks then use the restricted collector connection and the editorial credential is used for the publication RPC. Existing profiles require the reviewed revision, and candidates with possible duplicate identities go to editorial follow-up. Approved manifests and outcomes are saved in the publication run so interrupted writes can recover with `--run`. The collector discovers and stages evidence. The publication command applies explicit editorial decisions.
 
+## Depth before breadth
+
+The catalogue is measured by what a visitor can learn from it, not by how many names it holds. On 9 December, against 1,579 published brands, the figures a visitor comes for were thin:
+
+| What the visitor asks | Brands that answer it |
+| --- | ---: |
+| Setup investment | 241 — 15% |
+| Franchise fee | 85 — 5% |
+| Royalty | 83 — 5% |
+| Property size | 227 — 14% |
+| Staffing | 18 — 1% |
+| At least one outlet city | 164 — 10% |
+| Official enquiry link | 61 — 4% |
+| Name, description and a checked first-party source | 1,579 — 100% |
+
+Reaching 4,000 brands at that ratio would mean roughly 600 answerable profiles and 3,400 that say `Not documented` to the one question that matters. Comparison, investment bands and the budget filter all need the figures, so they would stay empty too.
+
+So the loop works in two phases, and the first one comes first.
+
+**Phase one, enrich.** Every brand already in the catalogue has its own site checked for the commercial detail: investment, fee, royalty, area, staffing, outlet cities and the application link. An unreviewed draft takes supported figures directly. A published or reviewed profile takes none of them silently — its proposals are staged for an editor, which is the existing rule and is not relaxed here.
+
+**Phase two, discover.** New brands, as before.
+
+Phase one seeds from `incomplete` rather than the whole catalogue, so each cycle queues exactly the brands still unchecked and the backlog drains. That seed is keyed on the result, not on whether a task was queued before, so the brands an earlier run queued and that robots or terms then blocked are retried under the current rules instead of being skipped forever as already scheduled.
+
+The loop stays in phase one while any catalogue brand has never had its own site checked, and reports `brands_never_checked` and `brands_without_investment` on every cycle so the switch is visible. `enrichment_phase_complete` marks the handover. `--enrich-only`, or `COLLECTOR_ENRICH_ONLY=on`, holds it in phase one permanently. A brand whose site simply never publishes a figure stays unanswered and still counts as checked: the phase ends when every brand has been asked, not when every brand has an answer.
+
 ## Unattended operation
 
-`npm run franchise:pipeline` runs the whole loop without a person in it. One cycle is a bounded collect pass towards the target, then `auto-review` over the drafts that reached `ready_for_admin_review`, then `publish` over whatever that review approved, then an interval of rest. Each stage runs as its own child process with its own timeout, so a stage that crashes or hangs ends that stage, not the loop. A cycle that throws is retried with a widening delay from 30 seconds to 30 minutes. The loop stops by itself once the verified published count reaches the target.
+`npm run franchise:pipeline` runs the whole loop without a person in it. One cycle is a bounded enrichment or discovery pass towards the target, then `auto-review` over the drafts that reached `ready_for_admin_review`, then `publish` over whatever that review approved, then an interval of rest. Each stage runs as its own child process with its own timeout, so a stage that crashes or hangs ends that stage, not the loop. A cycle that throws is retried with a widening delay from 30 seconds to 30 minutes. The loop stops by itself once the verified published count reaches the target.
 
 `deploy/install.sh` installs the loop as a systemd user service with `Restart=always`, plus a health-check timer that runs `franchise:monitor` every 30 minutes. Logs go to the journal and to `~/.local/state/franchisedekho/`. Surviving logout and reboot needs `sudo loginctl enable-linger <user>`, which the installer prints because it needs a privilege the installer does not take. On a host without systemd, run `npm run franchise:pipeline` under whatever supervisor that host provides.
 
@@ -173,7 +200,7 @@ For separate consumer brands on a shared parent website, an approved manifest ca
 - **directory** follows Business Franchise's public index, regional pages, sector pages, and explicit official application links. It keeps link references. Fees and territory claims quoted by a directory do not populate the catalogue. State filtering scopes discovery and does not establish availability. [Business Franchise](https://www.businessfranchise.in/franchises) · [Terms](https://www.businessfranchise.in/terms)
 - **labs** reads public Franchise Labs listing names and URLs and follows numbered pages. It keeps those names as leads. [Franchise Labs](https://franchiselabs.in/franchises)
 - **association** reads company names from the Indian Ice-Cream Manufacturers' Association member committee. A membership supplies no evidence that a company franchises. [Member source](https://www.iicma.in/Managing%20Committee.html)
-- **official** begins with public Indian education programme sites and follows same-site franchise links. Additional sites are discovered by the other adapters. **catalog** starts with each existing brand's known official site and same-host franchise evidence. **drafts** targets unpublished records and prefers the stored first-party intake link when it belongs to the brand's domain. **candidates** starts with the existing research-candidate table. **leads** resumes previously observed collector identities.
+- **official** begins with public Indian education programme sites and follows same-site franchise links. Additional sites are discovered by the other adapters. **catalog** starts with each existing brand's known official site and same-host franchise evidence. **incomplete** is the depth-first variant of it: it seeds only the brands whose own site has never been read successfully for the commercial programme, so the backlog drains rather than restarting from the top each cycle, and a brand once blocked by robots or terms is tried again under the current rules. **drafts** targets unpublished records and prefers the stored first-party intake link when it belongs to the brand's domain. **candidates** starts with the existing research-candidate table. **leads** resumes previously observed collector identities.
 - **operators** checks registered first-party brand and operator pages for a specific franchise relationship in India, including internationally headquartered brands. Each task identifies the consumer brand by its own website, checks the operator document, and saves its geographic qualifications in the description. A master franchise does not establish an opportunity to buy a local outlet. Changed statements or restricted documents require review.
 - **alternatives** queues unused first-party links already recorded on draft profiles and research intake. **unchecked** queues unmatched source leads with usable websites or unprocessed Wikidata identities. Incremental runs skip previously scheduled URLs, including those with known site-wide restrictions. Use a different permitted source when a site restricts collection.
 - **wikidata** queries the public SPARQL endpoint for company identities with India as their country or declared operating area and official websites across selected industries. It pages ordered results and requires a first-party offer before adding a draft. [Wikidata Query Service](https://query.wikidata.org/)

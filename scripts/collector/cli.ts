@@ -105,11 +105,13 @@ const requestedBudget =
   a["max-search-requests"] ?? process.env.COLLECTOR_SEARCH_BUDGET;
 const searchBudget = budget(requestedBudget, 0);
 const target = a.target ? budget(a.target, 0) : undefined;
-// The worker loops towards the target itself. A single collect pass accepts the same
-// target so an external supervisor can drive one bounded cycle at a time and keep
-// the publication-target source rotation and deduplication that the target implies.
-if (a.target && (!target || !["worker", "collect"].includes(command)))
-  throw Error("Use a positive --target only with worker or collect");
+// The worker loops towards the target itself. A single collect or enrich pass accepts
+// the same target so an external supervisor can drive one bounded cycle at a time and
+// keep the deduplication the target implies: a brand or programme already attempted in
+// an earlier run is not queued again, which is what lets a catalogue-wide enrichment
+// pass drain instead of restarting from the beginning every cycle.
+if (a.target && (!target || !["worker", "collect", "enrich"].includes(command)))
+  throw Error("Use a positive --target only with worker, collect or enrich");
 const seconds = budget(
   a["max-seconds"] ?? process.env.COLLECTOR_MAX_SECONDS,
   0,
@@ -278,6 +280,9 @@ async function execute(db: pg.Client) {
         ...sourceNames.filter(
           (s) =>
             s !== "drafts" &&
+            // "catalog" already covers every brand, so the narrower depth-first seed
+            // would only repeat it.
+            s !== "incomplete" &&
             s !== "alternatives" &&
             s !== "unchecked" &&
             (s !== "search" || (searchEnabled && searchBudget > 0)),
@@ -399,7 +404,18 @@ async function execute(db: pg.Client) {
         : discovery;
       const allTasks = [...programmes, ...discoveryTasks, ...fromDB];
       const scheduled = history?.scheduled;
-      const tasks = target && scheduled ? allTasks.filter((task) => !scheduled.has(taskKey(task))) : allTasks;
+      // The depth-first seed selects brands by result — those whose own site has never
+      // been read successfully — so a task that an earlier run queued and that robots or
+      // terms then blocked has to be retried. Skipping it as "already scheduled" would
+      // leave that brand permanently thin.
+      const depthFirst = filters.sources.includes("incomplete") &&
+        !filters.sources.includes("catalog");
+      const tasks = target && scheduled
+        ? [
+            ...[...programmes, ...discoveryTasks].filter((task) => !scheduled.has(taskKey(task))),
+            ...(depthFirst ? fromDB : fromDB.filter((task) => !scheduled.has(taskKey(task)))),
+          ]
+        : allTasks;
       if (!tasks.length && (queueOnly || (target && !filters.cities))) {
         log("awaiting_new_evidence", { target, ...await catalogueCounts(db) });
         return;

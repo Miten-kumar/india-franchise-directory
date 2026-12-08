@@ -31,6 +31,20 @@ async function main() {
         count(*) filter(where status='published' and updated_at > now() - ($1 || ' hours')::interval)::int published_recently
         from public.brands`, [String(progressHours)])
     ).rows[0];
+    // What a visitor can actually learn from the catalogue, which is the measure the
+    // enrichment phase moves. A brand count on its own says nothing about this.
+    const answers = (
+      await db.query(`select count(*)::int published,
+        count(*) filter (where has_investment)::int with_investment,
+        count(*) filter (where has_fee)::int with_fee,
+        count(*) filter (where has_royalty)::int with_royalty,
+        count(*) filter (where has_outlet_city)::int with_outlet_city,
+        count(*) filter (where has_enquiry_link)::int with_enquiry_link,
+        count(*) filter (where not site_checked)::int never_checked
+        from private.collection_catalogue_answers where status='published'`)
+    ).rows[0];
+    const share = (n: number) =>
+      answers.published ? Math.round((1000 * n) / answers.published) / 10 : 0;
     const queue = (
       await db.query(`select count(*) filter(where readiness='ready_for_admin_review')::int ready,
         count(*) filter(where readiness='check_model')::int need_model,
@@ -71,6 +85,19 @@ async function main() {
       target,
       remaining: Math.max(0, target - counts.verified_published),
       brands: counts,
+      // Depth, not just count: the share of published brands that can answer the
+      // questions a visitor arrives with.
+      visitor_answers: {
+        investment: answers.with_investment + " (" + share(answers.with_investment) + "%)",
+        franchise_fee: answers.with_fee + " (" + share(answers.with_fee) + "%)",
+        royalty: answers.with_royalty + " (" + share(answers.with_royalty) + "%)",
+        outlet_city: answers.with_outlet_city + " (" + share(answers.with_outlet_city) + "%)",
+        enquiry_link: answers.with_enquiry_link + " (" + share(answers.with_enquiry_link) + "%)",
+      },
+      enrichment: {
+        phase: answers.never_checked > 0 ? "enrich" : "discover",
+        brands_never_checked: answers.never_checked,
+      },
       review_queue: queue,
       leads,
       tasks,
