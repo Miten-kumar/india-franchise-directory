@@ -332,6 +332,7 @@ async function execute(db: pg.Client) {
   r.mode in ('collect','enrich','verify') and (r.options?'input' or r.options @> '{"publicationTarget":true}'::jsonb
    or r.options->'sources' ?| array['alternatives','unchecked'])))
  and (r.status in ('paused','running') or ($2 and r.status='partial'))
+ and (not $5 or r.options->'sources' ? 'incomplete')
  and (not $4 or exists (select 1 from private.collection_tasks t where t.run_id=r.id
   and t.status='pending' and t.available_at<=clock_timestamp()
   and (t.payload->>'kind'<>'search' or r.search_requests<r.search_budget)))
@@ -341,6 +342,10 @@ async function execute(db: pg.Client) {
                 a.retry ?? false,
                 command === "worker" ? filters : null,
                 Boolean(target),
+                // A depth-first pass resumes only its own queue. Without this it would
+                // pick up the oldest discovery run instead, and breadth would quietly
+                // come first again.
+                filters.sources.includes("incomplete"),
               ],
             )
           ).rows[0]

@@ -18,6 +18,9 @@ ExecStart=%NODE_BIN%/npm run franchise:pipeline
 
 # The pipeline reads .env.local itself; this only covers the runtime.
 Environment=NODE_ENV=production
+# Phase one pushes several hundred drafts into the review queue a night, so the
+# per-cycle review has to keep pace with it rather than trail it.
+Environment=COLLECTOR_REVIEW_LIMIT=150
 # Several Indian hosts chain their certificates through a system-trusted root only.
 Environment=NODE_OPTIONS=--use-system-ca
 
