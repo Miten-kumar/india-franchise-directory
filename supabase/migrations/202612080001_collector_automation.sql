@@ -113,14 +113,27 @@ select b.slug, b.status,
     where (m->>'area') is not null) has_area,
   exists (select 1 from public.outlet_locations o where o.brand_slug = b.slug) has_outlet_city,
   nullif(b.profile->>'application','') is not null has_enquiry_link,
-  -- A brand counts as asked once an enrichment pass has checked its own site under
-  -- its slug, even when that site publishes no figure: the phase ends when every
-  -- brand has been asked, not when every brand has an answer. Discovery checks do
-  -- not count, because they were looking for the brand, not for its commercial terms.
+  -- site_checked: an enrichment pass read this brand's own site successfully. This is
+  -- the reporting measure. Discovery checks do not count, because they were looking
+  -- for the brand, not for its commercial terms.
   exists (select 1 from private.collection_tasks t
     join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
     where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug
-      and t.status = 'done') site_checked
+      and t.status = 'done') site_checked,
+  -- site_settled: nothing further is worth trying. Either the site was read, or every
+  -- attempt on it has reached a terminal state -- robots or the site's terms exclude
+  -- it, or its retries are exhausted -- and none is still waiting. The depth-first
+  -- phase is gated on this rather than on site_checked, because a site that refuses
+  -- collection would otherwise hold the whole loop in phase one for good. A brand
+  -- whose site simply publishes no figure is settled too: the phase ends when every
+  -- brand has been asked, not when every brand has an answer.
+  (exists (select 1 from private.collection_tasks t
+     join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+     where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug)
+   and not exists (select 1 from private.collection_tasks t
+     join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+     where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug
+       and t.status = 'pending')) site_settled
 from public.brands b;
 
 grant select on private.collection_catalogue_answers to franchise_collector;

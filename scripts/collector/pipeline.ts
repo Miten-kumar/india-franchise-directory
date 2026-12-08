@@ -110,20 +110,29 @@ async function verifiedPublished() {
 }
 
 /**
- * How many catalogue brands have never had their own site checked for the commercial
- * detail a visitor actually asks for: what it costs, what the fee and royalty are, how
- * much space and staff it needs, and where it already trades.
+ * How many catalogue brands still have something worth trying on their own site, for
+ * the commercial detail a visitor actually asks for: what it costs, what the fee and
+ * royalty are, how much space and staff it needs, and where it already trades.
  *
  * While this is above zero the loop enriches what the catalogue already holds and does
  * not go looking for new brands. A directory of 4,000 names with no investment figure
  * answers nobody's question, and the comparison and filter features have nothing to
  * work on. Depth first, then breadth.
+ *
+ * The gate is "settled", not "read": a site that robots or its own terms exclude, and a
+ * site that has exhausted its retries, is finished with rather than retried forever.
+ * Otherwise a handful of brands no permitted source can answer would hold the loop in
+ * phase one and phase two would never begin. `unread` reports how many of those never
+ * yielded a reading, which is the honest figure to watch.
  */
 async function enrichmentBacklog() {
   const db = await connect();
   try {
-    const { rows } = await db.query<{ pending: number; incomplete: number; total: number }>(
-      `select count(*) filter (where not site_checked)::int pending,
+    const { rows } = await db.query<
+      { pending: number; unread: number; incomplete: number; total: number }
+    >(
+      `select count(*) filter (where not site_settled)::int pending,
+         count(*) filter (where not site_checked)::int unread,
          count(*) filter (where not has_investment)::int incomplete,
          count(*)::int total
        from private.collection_catalogue_answers`,
@@ -163,7 +172,8 @@ async function cycle(count: number) {
   const phase = enrichOnly || backlog.pending > 0 ? "enrich" : "discover";
   log("phase", {
     phase,
-    brands_never_checked: backlog.pending,
+    brands_unsettled: backlog.pending,
+    brands_never_checked: backlog.unread,
     brands_without_investment: backlog.incomplete,
     catalogue: backlog.total,
   });
@@ -172,12 +182,14 @@ async function cycle(count: number) {
     phase,
     verified_published: published,
     target,
-    brands_never_checked: backlog.pending,
+    brands_unsettled: backlog.pending,
+    brands_never_checked: backlog.unread,
     brands_without_investment: backlog.incomplete,
   });
   if (phase === "discover" && !enrichOnly && backlog.pending === 0 && count > 1)
     log("enrichment_phase_complete", {
       catalogue: backlog.total,
+      never_read: backlog.unread,
       still_without_investment: backlog.incomplete,
     });
 

@@ -40,7 +40,9 @@ async function main() {
         count(*) filter (where has_royalty)::int with_royalty,
         count(*) filter (where has_outlet_city)::int with_outlet_city,
         count(*) filter (where has_enquiry_link)::int with_enquiry_link,
-        count(*) filter (where not site_checked)::int never_checked
+        count(*) filter (where not site_checked)::int never_checked,
+        (select count(*) filter (where not site_settled)::int
+          from private.collection_catalogue_answers) unsettled
         from private.collection_catalogue_answers where status='published'`)
     ).rows[0];
     const share = (n: number) =>
@@ -95,8 +97,11 @@ async function main() {
         enquiry_link: answers.with_enquiry_link + " (" + share(answers.with_enquiry_link) + "%)",
       },
       enrichment: {
-        phase: answers.never_checked > 0 ? "enrich" : "discover",
-        brands_never_checked: answers.never_checked,
+        // The loop's own gate: whether any brand still has something worth trying.
+        // A brand whose site robots or its terms exclude is settled, not checked.
+        phase: answers.unsettled > 0 ? "enrich" : "discover",
+        brands_unsettled: answers.unsettled,
+        published_never_read: answers.never_checked,
       },
       review_queue: queue,
       leads,
