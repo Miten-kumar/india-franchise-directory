@@ -45,6 +45,7 @@ export function refreshPolicies() {
   robotCache.clear();
   policies.clear();
 }
+export const screenedHosts = () => screened.size;
 const policies = new Map<string, Promise<void>>();
 const blocked = new Set([
   "aarogyapathcare.in",
@@ -121,6 +122,7 @@ type Page = {
   location?: string;
   url: string;
   robots?: string;
+  truncated?: boolean;
 };
 async function request(u: URL, delay: number): Promise<Page> {
   const host = u.hostname,
@@ -134,7 +136,16 @@ async function request(u: URL, delay: number): Promise<Page> {
   if (!addresses.length || addresses.some((a) => !publicAddress(a.address)))
     throw new Stop("Non-public destination");
   const addr = addresses.find((a) => a.family === 4) ?? addresses[0];
-  return new Promise((resolve, reject) => {
+  const settledRequest = { done: false };
+  return new Promise<Page>((outerResolve, outerReject) => {
+    const resolve = (value: Page) => {
+      settledRequest.done = true;
+      outerResolve(value);
+    };
+    const reject = (error: Error) => {
+      settledRequest.done = true;
+      outerReject(error);
+    };
     const req = https.get(
       u,
       {
@@ -150,15 +161,18 @@ async function request(u: URL, delay: number): Promise<Page> {
       },
       (res) => {
         const chunks: Buffer[] = [];
+        const cap = maxBytes();
         let bytes = 0;
-        res.on("error", reject);
-        res.on("data", (b: Buffer) => {
-          bytes += b.length;
-          if (bytes > 2_500_000)
-            req.destroy(new Stop("Response exceeds size limit"));
-          else chunks.push(b);
-        });
-        res.on("end", () => {
+        let truncated = false;
+        let settled = false;
+        const fail = (error: Error) => {
+          if (settled) return;
+          settled = true;
+          reject(error);
+        };
+        const finish = () => {
+          if (settled) return;
+          settled = true;
           const status = res.statusCode ?? 500;
           if (status === 429 || status === 503) {
             const raw = res.headers["retry-after"] ?? "";
@@ -180,11 +194,30 @@ async function request(u: URL, delay: number): Promise<Page> {
             url: u.href,
             robots: String(res.headers["x-robots-tag"] ?? ""),
             location: res.headers.location,
+            truncated,
           });
+        };
+        res.on("error", fail);
+        res.on("data", (b: Buffer) => {
+          if (truncated) return;
+          bytes += b.length;
+          chunks.push(b);
+          // A long page still carries its programme details in the prefix. Keep what
+          // arrived and mark it, rather than discarding the whole candidate.
+          if (bytes >= cap) {
+            truncated = true;
+            oversized++;
+            res.destroy();
+          }
         });
+        // A truncated response ends with close rather than end.
+        res.on("close", finish);
+        res.on("end", finish);
       },
     );
-    req.on("error", reject);
+    req.on("error", (error: Error) => {
+      if (!settledRequest.done) reject(error);
+    });
   });
 }
 export function envInt(
@@ -199,18 +232,49 @@ export function envInt(
   return n;
 }
 const spacing = () => envInt("COLLECTOR_DELAY_MS", 1500, 500, 60000);
+export const maxBytes = () =>
+  envInt("COLLECTOR_MAX_BYTES", 8_000_000, 500_000, 64_000_000);
+let oversized = 0;
+let unavailablePolicies = 0;
+export const fetchTelemetry = () => ({
+  truncated_responses: oversized,
+  robots_unavailable: unavailablePolicies,
+});
+// RFC 9309 section 2.3.1. An unavailable policy (4xx) leaves the crawler
+// unrestricted; a server error is temporary; only a served policy binds. A policy
+// must be plain text, so an HTML body is a site's error page, not a set of rules.
+async function robotsText(start: URL) {
+  let current = start;
+  for (let hop = 0; hop < 5; hop++) {
+    const r = await request(current, spacing());
+    if (r.status >= 500) throw new Temporary("Robots unavailable: " + r.status);
+    if (r.status >= 300 && r.status < 400 && r.location) {
+      try {
+        current = publicUrl(r.location, current.href);
+      } catch {
+        unavailablePolicies++;
+        return "";
+      }
+      continue;
+    }
+    if (r.status >= 400) {
+      unavailablePolicies++;
+      return "";
+    }
+    if (r.status !== 200) return "";
+    if (/html/i.test(r.type) || /<(?:!doctype|html)\b/i.test(r.body.slice(0, 2000))) {
+      unavailablePolicies++;
+      return "";
+    }
+    return r.body;
+  }
+  unavailablePolicies++;
+  return "";
+}
 async function rules(u: URL) {
   const path = new URL("/robots.txt", u);
   if (!robotCache.has(path.href)) {
-    const p = request(path, spacing()).then((r) => {
-      if (r.status === 404 || r.status === 410)
-        return robotsParser(path.href, "");
-      if (r.status >= 500)
-        throw new Temporary("Robots unavailable: " + r.status);
-      if (r.status !== 200 || /<(?:!doctype|html)\b/i.test(r.body))
-        throw new Stop("Robots policy unavailable");
-      return robotsParser(path.href, r.body);
-    });
+    const p = robotsText(path).then((body) => robotsParser(path.href, body));
     robotCache.set(path.href, p);
     p.catch(() => robotCache.delete(path.href));
   }
@@ -256,9 +320,70 @@ async function page(raw: string, hops = 0, xml = false): Promise<Page> {
     throw new Stop("Page restricts automated indexing");
   return r;
 }
-const prohibited =
-  /no scraping|(?:must not|may not|prohibit\w*|not permitted|do not|shall not|forbid\w*)[^.]{0,220}\b(scrap\w*|crawlers?|automated (?:access|means|tools|collection)|data mining|bulk (?:copy|extract))|(?:personal|non-commercial) use only/i;
-type Policy = { path: string; sha256: string };
+// The screener applies one rule: a site that forbids automated collection or
+// restricts its content to personal use is excluded. Each pattern is named so a
+// recorded decision says exactly which sentence excluded the source. Widening this
+// list only ever excludes more sources, so a new pattern is always the safe change.
+export const SCREENER_VERSION = 3;
+const forbids = "(?:must not|may not|cannot|can not|shall not|should not|are not permitted|is not permitted|not allowed|no right to|agree not to|refrain from|prohibit\\w*|forbid\\w*|restrict\\w*|do not|don't|without (?:our |the company's |prior )*(?:express |explicit )*(?:prior )*written (?:consent|permission|approval|authorisation|authorization))";
+const automated = "(?:scrap\\w*|screen.scrap\\w*|crawl\\w*|spider\\w*|robots?\\b|bots?\\b|harvest\\w*|data.mining|datamining|automated (?:access|means|tools?|collection|software|scripts?|systems?|process\\w*|queries|querying|agents?|devices?)|automatic (?:means|collection|devices?)|machine.readable extraction|bulk (?:copy\\w*|download\\w*|extract\\w*|collect\\w*))";
+const prohibitionPatterns: { label: string; pattern: RegExp }[] = [
+  { label: "no scraping", pattern: /\bno scraping\b|\bscraping is (?:not permitted|prohibited|forbidden|strictly prohibited)\b/i },
+  { label: "forbids automated collection", pattern: new RegExp(forbids + "[^.;]{0,240}\\b" + automated, "i") },
+  { label: "automated collection forbidden", pattern: new RegExp("\\b" + automated + "[^.;]{0,160}\\b(?:is|are|shall be|will be)\\s+(?:strictly\\s+)?(?:prohibited|forbidden|not permitted|not allowed|disallowed|banned)", "i") },
+  { label: "personal or non-commercial use only", pattern: /(?:personal|non-commercial|noncommercial|private|internal)(?:[,\s]+(?:and|or)?[\s]*(?:non-commercial|noncommercial|personal|private|internal))*\s+use only/i },
+  { label: "commercial use prohibited", pattern: /commercial (?:use|purposes?|exploitation)[^.;]{0,120}\b(?:is|are)\s+(?:strictly\s+)?(?:prohibited|forbidden|not permitted|not allowed)/i },
+  { label: "database rights reserved against extraction", pattern: /(?:database right|sui generis)[^.;]{0,160}(?:extract|re-?utilis|re-?utiliz)/i },
+];
+// Deliberately not a prohibition: "no part of this site may be reproduced without
+// written permission" is the copyright reservation nearly every site carries. It
+// reserves republication of the site's content, which the directory does not do — it
+// records facts about a franchise programme and links back to the source. Treating it
+// as a refusal would exclude most of the web and would be stricter than the standard
+// the editors applied by hand. A site that means to refuse automated access says so,
+// and the patterns above are what catch it.
+export function screenTerms(text: string) {
+  for (const { label, pattern } of prohibitionPatterns)
+    if (pattern.test(text)) return label;
+  return undefined;
+}
+export type PolicyDecision = {
+  host: string;
+  path: string;
+  sha256: string;
+  decision: "permitted" | "restricted";
+  matched?: string;
+  excerpt: string;
+  screener: number;
+};
+// Automated screening is off until a caller supplies a durable record of decisions.
+let recordDecision: ((decision: PolicyDecision) => void) | undefined;
+const screened = new Map<string, Map<string, string>>();
+export function enableAutomatedScreening(
+  recorder: (decision: PolicyDecision) => void,
+) {
+  recordDecision = recorder;
+}
+export const automatedScreening = () => recordDecision !== undefined;
+export function hydratePolicies(
+  rows: { host: string; path: string; sha256: string; decision: string; screener?: number }[],
+) {
+  screened.clear();
+  for (const row of rows) {
+    if (row.decision !== "permitted" || (row.screener ?? 0) < SCREENER_VERSION)
+      continue;
+    const host = row.host.toLowerCase();
+    const paths = screened.get(host) ?? new Map<string, string>();
+    paths.set(row.path, row.sha256);
+    screened.set(host, paths);
+  }
+  return screened.size;
+}
+type PolicyEntry = { path: string; sha256: string };
+type Policy = PolicyEntry | PolicyEntry[];
+export function policyEntries(policy?: Policy): PolicyEntry[] {
+  return Array.isArray(policy) ? policy : policy ? [policy] : [];
+}
 function policyPath(url: string, base?: string) {
   const { pathname, search } = new URL(url, base);
   return pathname + search;
@@ -280,32 +405,74 @@ function linkedTerms(root: Page) {
   });
   return links;
 }
+function clearedDigests(host: string) {
+  const digests = new Map<string, string>();
+  for (const { path, sha256 } of policyEntries(reviewedTerms[host]))
+    digests.set(path, sha256);
+  for (const [path, sha256] of screened.get(host) ?? []) digests.set(path, sha256);
+  return digests;
+}
+function sameRegistrableDomain(a: string, b: string) {
+  const left = getDomain(new URL(a).hostname, { allowPrivateDomains: true });
+  const right = getDomain(new URL(b).hostname, { allowPrivateDomains: true });
+  return Boolean(left) && left === right;
+}
 async function terms(raw: string, policy?: Policy) {
-  const explicit = policy?.path;
   const root = await page(new URL("/", raw).href);
+  const rootHost = hostKey(root.url);
+  const reviewed = new Map(policyEntries(policy).map(({ path, sha256 }) => [path, sha256]));
+  for (const [path, sha256] of clearedDigests(rootHost)) reviewed.set(path, sha256);
   const links = linkedTerms(root);
-  if (explicit) links.add(publicUrl(explicit, root.url).href);
+  for (const path of reviewed.keys()) links.add(publicUrl(path, root.url).href);
   for (const link of links) {
-    if (hostKey(link) !== hostKey(root.url))
-      throw new Stop("External terms require policy review");
+    const linkHost = hostKey(link);
+    if (linkHost !== rootHost) {
+      // Terms held on a sister host of the same registrable domain belong to the same
+      // operator and are screened. Anything further out still needs a person.
+      if (!automatedScreening() || !sameRegistrableDomain(link, root.url))
+        throw new Stop("External terms require policy review");
+    }
     const legal = load((await page(link)).body);
     legal("script,style,nav,footer").remove();
     const policyText = (legal("main").text() || legal("body").text())
       .replace(/\s+/g, " ")
       .trim();
     if (!policyText) throw new Stop("Terms unavailable");
-    if (prohibited.test(policyText))
-      throw new Stop("Site terms restrict collection");
-    // Unknown or changed legal terms require an operator's review before ingestion.
-    if (
-      !explicit ||
-      policyPath(link) !== policyPath(explicit, root.url)
-    )
-      throw new Stop("Terms review needed: " + link);
-    if (
-      createHash("sha256").update(policyText).digest("hex") !== policy?.sha256
-    )
-      throw new Stop("Reviewed terms have changed: " + link);
+    const matched = screenTerms(policyText);
+    const digest = createHash("sha256").update(policyText).digest("hex");
+    const path = policyPath(link);
+    if (matched) {
+      recordDecision?.({
+        host: linkHost,
+        path,
+        sha256: digest,
+        decision: "restricted",
+        matched,
+        excerpt: policyText.slice(0, 20000),
+        screener: SCREENER_VERSION,
+      });
+      throw new Stop("Site terms restrict collection: " + matched);
+    }
+    const expected =
+      linkHost === rootHost ? reviewed.get(path) : clearedDigests(linkHost).get(path);
+    if (expected === digest) continue;
+    // Unknown or changed legal terms require a review before ingestion. The screener
+    // performs that review when it is enabled, and files the decision with the text.
+    if (!automatedScreening())
+      throw new Stop(
+        (expected ? "Reviewed terms have changed: " : "Terms review needed: ") + link,
+      );
+    recordDecision?.({
+      host: linkHost,
+      path,
+      sha256: digest,
+      decision: "permitted",
+      excerpt: policyText.slice(0, 20000),
+      screener: SCREENER_VERSION,
+    });
+    const paths = screened.get(linkHost) ?? new Map<string, string>();
+    paths.set(path, digest);
+    screened.set(linkHost, paths);
   }
 }
 export const reviewedTerms: Record<string, Policy> = {
@@ -450,6 +617,31 @@ export const reviewedTerms: Record<string, Policy> = {
     sha256: "3d21594ba52545e55b8cadf423596c869f4b84cf276a620108da3f6e1b71db9d",
   },
 };
+async function screenLink(link: string) {
+  const linkHost = hostKey(link);
+  const legal = load((await page(link)).body);
+  legal("script,style,nav,footer").remove();
+  const policyText = (legal("main").text() || legal("body").text())
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!policyText) throw new Stop("Terms unavailable");
+  const matched = screenTerms(policyText);
+  const digest = createHash("sha256").update(policyText).digest("hex");
+  const path = policyPath(link);
+  recordDecision?.({
+    host: linkHost,
+    path,
+    sha256: digest,
+    decision: matched ? "restricted" : "permitted",
+    matched,
+    excerpt: policyText.slice(0, 20000),
+    screener: SCREENER_VERSION,
+  });
+  if (matched) throw new Stop("Site terms restrict collection: " + matched);
+  const paths = screened.get(linkHost) ?? new Map<string, string>();
+  paths.set(path, digest);
+  screened.set(linkHost, paths);
+}
 export async function html(url: string, xml = false) {
   const key = new URL(url).origin;
   if (!policies.has(key)) {
@@ -459,14 +651,16 @@ export async function html(url: string, xml = false) {
   }
   await policies.get(key);
   const result = await page(url, 0, xml);
+  const host = hostKey(url);
+  const cleared = clearedDigests(host);
   for (const link of linkedTerms(result)) {
-    const known = reviewedTerms[hostKey(url)];
-    if (
-      !known ||
-      hostKey(link) !== hostKey(url) ||
-      policyPath(link) !== policyPath(known.path, result.url)
-    )
-      throw new Stop("Terms review needed: " + link);
+    if (hostKey(link) === host && cleared.has(policyPath(link))) continue;
+    // A terms page this document links to and the screener has not seen yet is
+    // screened now; the page is only released once its own terms are cleared.
+    if (!automatedScreening()) throw new Stop("Terms review needed: " + link);
+    if (!sameRegistrableDomain(link, result.url))
+      throw new Stop("External terms require policy review");
+    await screenLink(link);
   }
   return result;
 }

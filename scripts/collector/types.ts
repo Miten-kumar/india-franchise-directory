@@ -21,12 +21,14 @@ export type Task = {
     | "nsi"
     | "entity"
     | "sitemap"
+    | "wikipedia"
     | "match";
   url?: string;
   lead?: Lead;
   category?: Category;
   query?: string;
   page?: number;
+  cursor?: string;
   existingDraft?: boolean;
   searched?: string[];
 };

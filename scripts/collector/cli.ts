@@ -8,6 +8,7 @@ import {
   dbSeeds,
   alternativeProgrammeSeeds,
   attachProgrammeIdentities,
+  probeSeeds,
   uncheckedProgrammeSeeds,
   enqueue,
   hash,
@@ -30,10 +31,19 @@ import {
   Temporary,
   refreshPolicies,
   reviewedTerms,
+  policyEntries,
   publicUrl,
   hostKey,
 } from "./http";
 import { readFile } from "node:fs/promises";
+import {
+  automatedTermsEnabled,
+  flushPolicies,
+  loadPolicies,
+  policySummary,
+  startScreening,
+} from "./policy";
+import { heartbeat } from "./health";
 import type { Category, Identity, Result, Task } from "./types";
 const log = (event: string, details: object = {}) =>
   console.log(JSON.stringify({ event, ...details }));
@@ -54,10 +64,11 @@ const { values: a, positionals } = parseArgs({
     limit: { type: "string" },
     run: { type: "string" },
     retry: { type: "boolean" },
+    recheck: { type: "boolean" },
   },
 });
 const command = positionals[0] ?? "collect";
-const targetSources = ["alternatives", "unchecked", "directory", "labs", "association", "nsi", "wikidata", "official", "operators", "regional"];
+const targetSources = ["alternatives", "unchecked", "probe", "directory", "labs", "association", "nsi", "wikidata", "wikipedia", "official", "operators", "regional"];
 if (
   positionals.length > 1 ||
   ![
@@ -92,8 +103,11 @@ const requestedBudget =
   a["max-search-requests"] ?? process.env.COLLECTOR_SEARCH_BUDGET;
 const searchBudget = budget(requestedBudget, 0);
 const target = a.target ? budget(a.target, 0) : undefined;
-if (a.target && (!target || command !== "worker"))
-  throw Error("Use a positive --target only with worker");
+// The worker loops towards the target itself. A single collect pass accepts the same
+// target so an external supervisor can drive one bounded cycle at a time and keep
+// the publication-target source rotation and deduplication that the target implies.
+if (a.target && (!target || !["worker", "collect"].includes(command)))
+  throw Error("Use a positive --target only with worker or collect");
 const seconds = budget(
   a["max-seconds"] ?? process.env.COLLECTOR_MAX_SECONDS,
   0,
@@ -194,6 +208,7 @@ async function summary(db: pg.Client, id?: string) {
       checkpoints: await grouped(
         "select status label,count(*) n from private.collection_tasks group by 1",
       ),
+      source_policies: await policySummary(db),
     });
   }
   if (!id) {
@@ -236,6 +251,15 @@ async function execute(db: pg.Client) {
     .rows[0].ok;
   if (!lock) throw Error("Another collector is active");
   refreshPolicies();
+  // Terms cleared by an earlier screening run are reused; new ones are screened and
+  // filed as the run meets them, so no source waits on a person to read its terms.
+  const screening = startScreening();
+  const cleared = await loadPolicies(db);
+  log("source_policies", {
+    automated_screening: screening,
+    cleared_hosts: cleared,
+    enabled_by_configuration: automatedTermsEnabled(),
+  });
   let outer = false;
   try {
     await db.query("begin");
@@ -264,6 +288,7 @@ async function execute(db: pg.Client) {
       terms: a.term,
       cities: a.cities,
       category: a.category as Category | undefined,
+      recheck: a.recheck,
     };
     if (
       filters.sources.some((s) => !sourceNames.some((n) => n === s)) ||
@@ -287,8 +312,8 @@ async function execute(db: pg.Client) {
       throw Error("--term requires search and a phrase of 1–160 characters");
     if (filters.sources.includes("search") && !searchEnabled && !dry)
       throw Error("Search requires a Brave key and storage entitlement");
-    if (filters.sources.some((s) => ["alternatives", "unchecked"].includes(s)) && !["collect", "enrich", "verify", "resume"].includes(mode))
-      throw Error("Use sources alternatives or unchecked with collect, enrich or verify");
+    if (filters.sources.some((s) => ["alternatives", "unchecked", "probe"].includes(s)) && !["collect", "enrich", "verify", "resume"].includes(mode))
+      throw Error("Use sources alternatives, unchecked or probe with collect, enrich or verify");
     const pending =
       command === "resume" || command === "worker"
         ? (
@@ -315,8 +340,9 @@ async function execute(db: pg.Client) {
         : null;
     if (command === "resume" && !pending)
       throw Error("No resumable run (use --retry for exhausted failures)");
-    const incrementalSources = ["alternatives", "unchecked"];
-    const needsHistory = (selection: typeof filters) => target || selection.input || selection.sources.some((s) => incrementalSources.includes(s));
+    const incrementalSources = ["alternatives", "unchecked", "probe"];
+    const needsHistory = (selection: typeof filters) =>
+      target || selection.input || selection.sources.some((s) => incrementalSources.includes(s));
     let history: Awaited<ReturnType<typeof programmeHistory>> | undefined;
     if (pending) {
       id = pending.id;
@@ -344,7 +370,7 @@ async function execute(db: pg.Client) {
     } else {
       if (needsHistory(filters)) {
         await db.query("select pg_advisory_xact_lock(731905,775)");
-        history = await programmeHistory(db);
+        history = await programmeHistory(db, filters.recheck);
       }
       const alternatives = filters.sources.includes("alternatives")
         ? await alternativeProgrammeSeeds(db, filters.category)
@@ -352,8 +378,11 @@ async function execute(db: pg.Client) {
       const unchecked = filters.sources.includes("unchecked")
         ? await uncheckedProgrammeSeeds(db, filters.category)
         : [];
+      const probes = filters.sources.includes("probe")
+        ? await probeSeeds(db, filters.category)
+        : [];
       const importedProgrammes = await attachProgrammeIdentities(db, inputTasks);
-      const candidates = [...alternatives, ...importedProgrammes, ...unchecked];
+      const candidates = [...alternatives, ...importedProgrammes, ...unchecked, ...probes];
       const programmes = history ? freshProgrammes(candidates, history.attempted, history.restrictedHosts) : [];
       const discovery = ["collect", "discover"].includes(mode)
         ? seeds(filters.sources, filters.state, filters.category, filters.city, filters.terms).map((t) =>
@@ -421,7 +450,7 @@ async function execute(db: pg.Client) {
       return;
     }
     log("started", { run: id, mode, sources: filters.sources, dry_run: dry });
-    if (!history && needsHistory(filters)) history = await programmeHistory(db);
+    if (!history && needsHistory(filters)) history = await programmeHistory(db, filters.recheck);
     let rows = await identities(db),
       processed = 0;
     const searchLookup =
@@ -441,6 +470,7 @@ async function execute(db: pg.Client) {
         Math.min(limit - processed, concurrency),
       );
       if (!jobs.length) {
+        await flushPolicies(db);
         const next = await nextWake(db, id);
         if (
           next != null &&
@@ -642,7 +672,9 @@ async function execute(db: pg.Client) {
           throw e;
         }
       }
+      await flushPolicies(db);
     }
+    await flushPolicies(db);
     const rest = (
       await db.query(
         `select count(*) filter(where status='pending')::int pending,count(*) filter(where status in ('failed','blocked'))::int failures from private.collection_tasks where run_id=$1`,
@@ -702,19 +734,41 @@ function databaseConnectionLost(error: unknown) {
     /connection terminated|timeout expired|query read timeout/i.test(error.message);
 }
 
+// Health is written on its own short-lived connection so a cycle that failed because
+// the collector connection dropped can still report why.
+async function withHealth(
+  phase: Parameters<typeof heartbeat>[1],
+  details: Record<string, unknown>,
+  failure?: { error?: string; reset?: boolean },
+) {
+  let db: Awaited<ReturnType<typeof connect>> | undefined;
+  try {
+    db = await connect();
+    await heartbeat(db, phase, details, failure);
+  } catch {
+    // A worker never stops because it could not record its own health.
+  } finally {
+    await db?.end().catch(() => {});
+  }
+}
+
 async function main() {
   if (process.env.COLLECTOR_POLICY_FILE) {
     const policies: typeof reviewedTerms = JSON.parse(
       await readFile(process.env.COLLECTOR_POLICY_FILE, "utf8"),
     );
-    for (const [host, p] of Object.entries(policies)) {
-      const u = publicUrl(p.path, "https://" + host);
-      if (
-        !/^[a-f0-9]{64}$/.test(p.sha256) ||
-        hostKey(u.href) !== hostKey("https://" + host)
-      )
+    for (const [host, policy] of Object.entries(policies)) {
+      const origin = publicUrl("https://" + host);
+      const key = hostKey(origin.href);
+      const entries = policyEntries(policy).map(({ path, sha256 }) => {
+        const url = publicUrl(path, origin.href);
+        if (!/^[a-f0-9]{64}$/.test(sha256) || hostKey(url.href) !== key)
+          throw Error("Invalid source policy");
+        return { path: url.pathname + url.search, sha256 };
+      });
+      if (!entries.length || new Set(entries.map(({ path }) => path)).size !== entries.length)
         throw Error("Invalid source policy");
-      reviewedTerms[hostKey(u.href)] = { ...p, path: u.pathname };
+      reviewedTerms[key] = entries;
     }
   }
   if (command !== "worker") {
@@ -723,12 +777,21 @@ async function main() {
   }
   const interval = envInt("COLLECTOR_INTERVAL_SECONDS", 3600, 5, 604800);
   let retrySeconds = 5;
+  let cycle = 0;
   while (!stopping) {
     let waitSeconds = interval;
+    cycle++;
     try {
-      if (await runCycle()) return;
+      await withHealth("collecting", { cycle });
+      if (await runCycle()) {
+        await withHealth("stopped", { cycle, reason: "target met" });
+        return;
+      }
       retrySeconds = 5;
+      await withHealth("idle", { cycle }, { reset: true });
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await withHealth("recovering", { cycle }, { error: message });
       if (!databaseConnectionLost(error)) throw error;
       waitSeconds = retrySeconds;
       retrySeconds = Math.min(60, retrySeconds * 2);
@@ -736,6 +799,7 @@ async function main() {
     }
     for (let i = 0; i < waitSeconds && !stopping; i++) await sleep(1000);
   }
+  await withHealth("stopped", { cycle });
 }
 main().catch((e) => {
   console.error(e.message);

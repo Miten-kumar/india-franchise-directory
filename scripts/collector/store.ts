@@ -5,7 +5,7 @@ import { slugify, brandSchema } from "../../lib/catalog";
 import { searchText } from "../../lib/search";
 import { operatorFor } from "./operators";
 import { match, nameKey } from "./identity";
-import { hostKey } from "./http";
+import { hostKey, publicUrl, sourceExcluded } from "./http";
 import { programmeKey } from "./programmes";
 import type { Category, Identity, Lead, Result, Task } from "./types";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -177,6 +177,43 @@ export async function alternativeProgrammeSeeds(db: pg.Client, category?: Catego
   });
 }
 
+// Every host already in the lead pool that has never yielded first-party evidence is
+// worth one visit to its own front page: the programme link is found from there. Hosts
+// whose policy excluded them stay excluded, because the request is never made.
+export async function probeSeeds(
+  db: pg.Client,
+  category?: Category,
+): Promise<Task[]> {
+  const { rows } = await db.query<{ host: string; name: string | null; category: Category | null }>(
+    `select host,min(name) name,min(category) category from (
+       select regexp_replace(split_part(split_part(l.url,'//',2),'/',1),'^www\\.','') host,
+         l.name,l.payload->>'category' category
+       from private.collection_leads l
+       where l.url like 'https://%' and l.verification <> 'official_evidence'
+         and ($1::text is null or l.payload->>'category'=$1)
+     ) hosts where host <> '' and host like '%.%' group by host order by host`,
+    [category ?? null],
+  );
+  return rows.flatMap(({ host, name, category: industry }): Task[] => {
+    let url: string;
+    try {
+      url = publicUrl("https://" + host + "/").href;
+    } catch {
+      return [];
+    }
+    if (sourceExcluded(new URL(url))) return [];
+    return [{
+      kind: "official",
+      lead: {
+        ...(name ? { name } : {}),
+        url,
+        source: url,
+        ...(industry ? { category: industry } : {}),
+      },
+    }];
+  });
+}
+
 export async function uncheckedProgrammeSeeds(db: pg.Client, category?: Category): Promise<Task[]> {
   const { rows } = await db.query<{ payload: Lead }>(`select l.payload
     from private.collection_leads l
@@ -222,7 +259,15 @@ export async function attachProgrammeIdentities(db: pg.Client, tasks: Task[]) {
   });
 }
 
-export async function programmeHistory(db: pg.Client) {
+// A host is off limits when its own policy says so: the operator blocklist, or terms
+// the screener read and found prohibitive. Those decisions stand until the site changes
+// them. The remaining historical failures — terms nobody had read yet, a robots file
+// that could not be fetched — described a gap in the collector, not a refusal by the
+// site, and are retried now that the collector screens terms and reads robots policies
+// the way the standard prescribes.
+const refusedCollection =
+  /^(?:Source terms exclude automated collection|Site terms restrict collection|Disallowed by robots\.txt|Page restricts automated indexing)/;
+export async function programmeHistory(db: pg.Client, recheck = false) {
   const { rows } = await db.query<{ key: string; kind: string; url: string; error: string | null }>(`select distinct key,
     payload->>'kind' kind,coalesce(payload->>'url',payload->'lead'->>'url') url,error
     from private.collection_tasks`);
@@ -234,9 +279,10 @@ export async function programmeHistory(db: pg.Client) {
     if (kind !== "official") continue;
     const key = programmeKey(url);
     if (!key) continue;
-    attempted.add(key);
-    if (error && /^(?:Source terms exclude automated collection|Site terms restrict collection|Terms review needed|External terms require policy review|Robots policy unavailable)/.test(error))
-      restrictedHosts.add(hostKey(url));
+    // A recheck pass revisits programmes that were tried under the earlier rules.
+    // A host that refused collection is still never revisited.
+    if (!recheck || (error && refusedCollection.test(error))) attempted.add(key);
+    if (error && refusedCollection.test(error)) restrictedHosts.add(hostKey(url));
   }
   return { attempted, restrictedHosts, scheduled };
 }

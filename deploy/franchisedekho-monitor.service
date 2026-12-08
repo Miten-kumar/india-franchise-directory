@@ -1,0 +1,11 @@
+[Unit]
+Description=FranchiseDekho collector health check
+Documentation=file:%h/Desktop/india-franchise-directory/COLLECTOR.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Desktop/india-franchise-directory
+Environment=PATH=%NODE_BIN%:/usr/local/bin:/usr/bin:/bin
+ExecStart=%NODE_BIN%/npm run --silent franchise:monitor
+StandardOutput=append:%h/.local/state/franchisedekho/monitor.log
+StandardError=append:%h/.local/state/franchisedekho/monitor.log

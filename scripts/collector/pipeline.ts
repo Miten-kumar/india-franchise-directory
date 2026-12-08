@@ -1,0 +1,212 @@
+import { spawn } from "node:child_process";
+import { parseArgs } from "node:util";
+import { setTimeout as sleep } from "node:timers/promises";
+import path from "node:path";
+import { heartbeat, workerName } from "./health";
+import { envInt } from "./http";
+import { connect } from "./store";
+
+/**
+ * The unattended loop: discover and verify, review what became ready, publish what
+ * passed review, then rest. Each stage runs as its own process so a crash in one
+ * stage cannot take down the loop, and every stage reports to the health table.
+ */
+const log = (event: string, details: object = {}) =>
+  console.log(JSON.stringify({ event, worker: workerName(), at: new Date().toISOString(), ...details }));
+
+const { values: a } = parseArgs({
+  options: {
+    target: { type: "string" },
+    "collect-seconds": { type: "string" },
+    "review-limit": { type: "string" },
+    sources: { type: "string" },
+    once: { type: "boolean" },
+    "no-publish": { type: "boolean" },
+  },
+});
+
+const target = Number(a.target ?? process.env.COLLECTOR_TARGET ?? 4000);
+if (!Number.isSafeInteger(target) || target < 1) throw Error("Invalid --target");
+const collectSeconds = Number(a["collect-seconds"] ?? process.env.COLLECTOR_COLLECT_SECONDS ?? 1800);
+if (!Number.isSafeInteger(collectSeconds) || collectSeconds < 30 || collectSeconds > 86400)
+  throw Error("Invalid --collect-seconds");
+const reviewLimit = Number(a["review-limit"] ?? process.env.COLLECTOR_REVIEW_LIMIT ?? 50);
+if (!Number.isSafeInteger(reviewLimit) || reviewLimit < 1 || reviewLimit > 200)
+  throw Error("Invalid --review-limit");
+const sources = a.sources ?? process.env.COLLECTOR_SOURCES ?? "";
+
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.on(signal, () => {
+    stopping = true;
+    log("shutdown_requested", { signal });
+  });
+
+type StageResult = { code: number; events: Record<string, unknown>[] };
+
+function stage(script: string, args: string[], timeoutSeconds: number) {
+  return new Promise<StageResult>((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [
+        "--use-system-ca",
+        "--env-file-if-exists=.env.local",
+        "--import",
+        "tsx",
+        path.join("scripts", "collector", script),
+        ...args,
+      ],
+      { cwd: process.cwd(), env: process.env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const events: Record<string, unknown>[] = [];
+    let buffer = "";
+    const kill = setTimeout(() => {
+      log("stage_timeout", { script, seconds: timeoutSeconds });
+      child.kill("SIGTERM");
+      setTimeout(() => child.kill("SIGKILL"), 30_000).unref();
+    }, timeoutSeconds * 1000);
+    child.stdout.on("data", (chunk: Buffer) => {
+      buffer += chunk.toString("utf8");
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        process.stdout.write(line + "\n");
+        try {
+          events.push(JSON.parse(line));
+        } catch {
+          // A stage may print plain text; only structured events are inspected.
+        }
+      }
+    });
+    child.stderr.on("data", (chunk: Buffer) => process.stderr.write(chunk));
+    const finish = (code: number) => {
+      clearTimeout(kill);
+      resolve({ code, events });
+    };
+    child.on("error", (error) => {
+      log("stage_error", { script, error: error.message });
+      finish(1);
+    });
+    child.on("close", (code) => finish(code ?? 1));
+  });
+}
+
+async function verifiedPublished() {
+  const db = await connect();
+  try {
+    const { rows } = await db.query<{ n: number }>(
+      "select count(*) filter(where status='published' and (reviewed or confirmation is not null))::int n from public.brands",
+    );
+    return rows[0].n;
+  } finally {
+    await db.end();
+  }
+}
+
+async function report(
+  phase: Parameters<typeof heartbeat>[1],
+  details: Record<string, unknown>,
+  failure?: { error?: string; reset?: boolean },
+) {
+  let db: Awaited<ReturnType<typeof connect>> | undefined;
+  try {
+    db = await connect();
+    await heartbeat(db, phase, details, failure);
+  } catch {
+    // Health reporting never stops the loop.
+  } finally {
+    await db?.end().catch(() => {});
+  }
+}
+
+async function cycle(count: number) {
+  const published = await verifiedPublished();
+  if (published >= target) {
+    log("publication_target_met", { target, verified_published: published });
+    await report("stopped", { cycle: count, verified_published: published, reason: "target met" });
+    return { done: true, published };
+  }
+  await report("collecting", { cycle: count, verified_published: published, target });
+
+  const collect = await stage(
+    "cli.ts",
+    [
+      "collect",
+      "--target",
+      String(target),
+      "--max-seconds",
+      String(collectSeconds),
+      ...(sources ? ["--source", sources] : []),
+    ],
+    collectSeconds + 600,
+  );
+  log("collect_stage", { code: collect.code });
+
+  await report("reviewing", { cycle: count, verified_published: published, target });
+  const review = await stage("auto-review.ts", ["--limit", String(reviewLimit)], 3600);
+  const complete = review.events.findLast((e) => e.event === "auto_review_complete");
+  const manifest = typeof complete?.manifest === "string" ? complete.manifest : undefined;
+  log("review_stage", {
+    code: review.code,
+    approved: complete?.approved ?? 0,
+    held: complete?.held ?? 0,
+    manifest,
+  });
+
+  let publishedNow = 0;
+  if (manifest && !a["no-publish"]) {
+    await report("publishing", { cycle: count, manifest, target });
+    const publish = await stage("publish.ts", ["--input", manifest, "--apply"], 3600);
+    const batch = publish.events.findLast((e) => e.event === "publication_batch");
+    publishedNow = Number(batch?.published ?? 0);
+    log("publish_stage", { code: publish.code, published: publishedNow, held: (batch?.held as unknown[] | undefined)?.length ?? 0 });
+  }
+
+  const total = await verifiedPublished();
+  await report(
+    "idle",
+    {
+      cycle: count,
+      verified_published: total,
+      target,
+      remaining: Math.max(0, target - total),
+      published_this_cycle: publishedNow,
+      collect_exit: collect.code,
+      review_exit: review.code,
+    },
+    { reset: true },
+  );
+  return { done: total >= target, published: total };
+}
+
+async function main() {
+  const interval = envInt("COLLECTOR_INTERVAL_SECONDS", 900, 30, 604800);
+  log("pipeline_started", { target, collectSeconds, reviewLimit, interval, sources: sources || "default" });
+  await report("starting", { target });
+  let count = 0;
+  let backoff = 30;
+  while (!stopping) {
+    count++;
+    try {
+      const { done } = await cycle(count);
+      if (done || a.once) break;
+      backoff = 30;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log("cycle_failed", { cycle: count, error: message, retry_seconds: backoff });
+      await report("recovering", { cycle: count }, { error: message });
+      for (let i = 0; i < backoff && !stopping; i++) await sleep(1000);
+      backoff = Math.min(1800, backoff * 2);
+      continue;
+    }
+    for (let i = 0; i < interval && !stopping; i++) await sleep(1000);
+  }
+  await report("stopped", { cycle: count });
+  log("pipeline_stopped", { cycles: count });
+}
+
+main().catch((error: Error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

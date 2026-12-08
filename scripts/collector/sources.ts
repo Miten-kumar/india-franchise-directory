@@ -30,6 +30,8 @@ export const sourceNames = [
   "labs",
   "association",
   "wikidata",
+  "wikipedia",
+  "probe",
   "catalog",
   "drafts",
   "alternatives",
@@ -65,6 +67,73 @@ export const knownOfficial = [
     category: "Education",
   },
 ] as const;
+// Wikipedia category listings name chains that operate in India. The article itself is
+// never the evidence: each member resolves to a Wikidata entity, then to the brand's own
+// website, where the franchise programme must still be established.
+const categoriesByIndustry: Record<Category, string[]> = {
+  "Food & Beverage": [
+    "Restaurant chains in India",
+    "Fast-food chains of India",
+    "Fast-food franchises",
+    "Coffeehouse chains of India",
+    "Food and drink companies of India",
+    "Bakeries of India",
+    "Ice cream brands of India",
+    "Dairy products companies of India",
+    "Soft drinks companies of India",
+  ],
+  Retail: [
+    "Retail companies of India",
+    "Supermarkets of India",
+    "Convenience stores of India",
+    "Department stores of India",
+    "Clothing retailers of India",
+    "Jewellery retailers of India",
+    "Footwear companies of India",
+    "Furniture companies of India",
+    "Online retailers of India",
+    "Indian brands",
+  ],
+  Education: [
+    "Education companies of India",
+    "Coaching institutes in India",
+    "Preschool education",
+    "Vocational education in India",
+    "Tutoring companies",
+  ],
+  "Health & Wellness": [
+    "Health care companies of India",
+    "Pharmacies of India",
+    "Pharmaceutical companies of India",
+    "Hospital networks in India",
+    "Medical diagnostics companies of India",
+    "Gyms",
+    "Cosmetics companies of India",
+  ],
+  Services: [
+    "Service companies of India",
+    "Hotel chains in India",
+    "Courier companies of India",
+    "Logistics companies of India",
+    "Travel agencies of India",
+    "Automotive companies of India",
+    "Financial services companies of India",
+    "Information technology companies of India",
+  ],
+  Other: [
+    "Companies based in India",
+    "Manufacturing companies of India",
+    "Energy companies of India",
+    "Agriculture companies of India",
+    "Entertainment companies of India",
+  ],
+};
+export function wikipediaCategories(category?: Category) {
+  const names = category
+    ? categoriesByIndustry[category]
+    : Object.values(categoriesByIndustry).flat();
+  return [...new Set(names)];
+}
 const sectorsForSearch: Record<Category, string[]> = {
   "Food & Beverage": [
     "restaurant cafe and bakery",
@@ -192,6 +261,9 @@ export function seeds(
       url: "https://www.iicma.in/Managing%20Committee.html",
     });
   if (sources.includes("wikidata")) tasks.push({ kind: "wikidata", page: 0 });
+  if (sources.includes("wikipedia"))
+    for (const name of wikipediaCategories(category))
+      tasks.push({ kind: "wikipedia", query: name, page: 0 });
   if (sources.includes("search"))
     for (const st of state ? [state] : states)
       for (const cat of category ? [category] : categories)
@@ -237,6 +309,34 @@ export function seeds(
     }
   }
   return tasks;
+}
+// A site's own franchise page is reached from its navigation. Matching the link text
+// and the link path together finds the page on sites that label it differently,
+// which is most of them. Every candidate is still fetched under the same policy
+// checks, and the programme itself still has to be established on the page.
+const programmeText =
+  /^(?:franchise|franchising|franchise (?:opportunit(?:y|ies)|enquiry|enquiries|inquiry|model|models|india|programme|program|partner|partners|partnership)|become (?:a |an )?(?:franchisee|franchise partner|partner|dealer|distributor)|franchise with us|partner with us|open (?:a |your own )?(?:store|outlet|centre|center|branch|studio|clinic|restaurant)|dealership|dealerships|business opportunit(?:y|ies)|own (?:a|your) (?:store|outlet|franchise))$/i;
+const programmePath =
+  /(?:^|\/)(?:franchise|franchises|franchising|franchisee|franchise-opportunit(?:y|ies)|franchise-enquiry|franchise-india|become-a-franchisee|become-a-partner|partner-with-us|dealership|dealerships|business-opportunity|own-a-store|franchise-model)(?:\.(?:html?|php|aspx))?\/?$/i;
+export function programmeLinks(
+  anchors: { url: string; text: string }[],
+  base: string,
+) {
+  const found = new Map<string, number>();
+  for (const a of anchors) {
+    if (hostKey(a.url) !== hostKey(base) || a.url === base) continue;
+    const path = new URL(a.url).pathname;
+    const byText = programmeText.test(a.text.trim());
+    const byPath = programmePath.test(path);
+    if (!byText && !byPath) continue;
+    // A link matching on both signals is the most likely programme page.
+    const rank = byText && byPath ? 0 : byText ? 1 : 2;
+    const seen = found.get(a.url);
+    if (seen === undefined || rank < seen) found.set(a.url, rank);
+  }
+  return [...found.entries()]
+    .sort((x, y) => x[1] - y[1] || x[0].length - y[0].length)
+    .map(([url]) => url);
 }
 function links(body: string, url: string) {
   const $ = load(body);
@@ -357,6 +457,41 @@ export async function perform(t: Task): Promise<Result> {
           : [],
     };
   }
+  if (t.kind === "wikipedia") {
+    const u = new URL("https://en.wikipedia.org/w/api.php");
+    u.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      generator: "categorymembers",
+      gcmtitle: "Category:" + t.query!,
+      gcmlimit: "500",
+      gcmtype: "page",
+      prop: "pageprops",
+      ppprop: "wikibase_item",
+      ...(t.cursor ? { gcmcontinue: t.cursor } : {}),
+    }).toString();
+    const d = await api(u);
+    const pages: { title?: string; pageprops?: { wikibase_item?: string } }[] =
+      d.query?.pages ?? [];
+    const leads: Lead[] = pages.flatMap((entry) => {
+      const name = entry.title?.trim();
+      const entity = entry.pageprops?.wikibase_item;
+      if (!name || name.length > 160 || /^(?:List of|Category:)/i.test(name)) return [];
+      if (!entity || !/^Q\d+$/.test(entity)) return [];
+      return [{
+        name,
+        entity,
+        category: t.category,
+        source: "https://en.wikipedia.org/wiki/Category:" + encodeURIComponent(t.query!),
+      }];
+    });
+    const cursor: string | undefined = d.continue?.gcmcontinue;
+    return {
+      leads,
+      tasks: more && cursor ? [{ ...t, page: page + 1, cursor }] : [],
+    };
+  }
   if (t.kind === "wikidata") {
     // CC0 company directory. A listed company is only an identity/website candidate.
     const u = new URL("https://query.wikidata.org/sparql");
@@ -365,7 +500,10 @@ export async function perform(t: Task): Promise<Result> {
       "query",
       `SELECT DISTINCT ?company ?companyLabel ?website WHERE {
  ?company (wdt:P17|wdt:P2541) wd:Q668; wdt:P856 ?website; wdt:P452 ?industry .
- VALUES ?industry { wd:Q126793 wd:Q507619 wd:Q540912 wd:Q29584307 wd:Q941594 }
+ VALUES ?industry { wd:Q126793 wd:Q507619 wd:Q540912 wd:Q29584307 wd:Q941594
+  wd:Q11707 wd:Q1639378 wd:Q2995644 wd:Q1047113 wd:Q3966 wd:Q188784 wd:Q131734
+  wd:Q43183 wd:Q178790 wd:Q3914 wd:Q31855 wd:Q1058914 wd:Q1358919 wd:Q7278
+  wd:Q215380 wd:Q2111088 wd:Q39911 wd:Q11661 wd:Q1030034 wd:Q2990216 wd:Q1141518 }
  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY ?company ?website LIMIT 50 OFFSET ${page * 50}`,
     );
     const rows = (await api(u)).results.bindings as {
@@ -400,19 +538,14 @@ export async function perform(t: Task): Promise<Result> {
     }
     const r = await html(l.url!);
     const result = extract(r.body, r.url, l);
-    if (!result.evidence && !page) {
-      const next = links(r.body, r.url).filter(
-        (a) =>
-          hostKey(a.url) === hostKey(r.url) &&
-          a.url !== r.url &&
-          /^(?:franchise|franchising|franchise opportunity|franchise opportunities|become a franchisee|franchise with us)$/i.test(
-            a.text,
-          ),
-      );
+    if (!result.evidence && page < 2) {
+      const next = programmeLinks(links(r.body, r.url), r.url);
       if (next.length)
         return {
           reason: result.reason,
-          tasks: [{ ...t, page: 1, lead: { ...l, url: next[0].url } }],
+          tasks: next
+            .slice(0, page ? 1 : 3)
+            .map((url) => ({ ...t, page: page + 1, lead: { ...l, url } })),
         };
     }
     return result;

@@ -31,6 +31,22 @@ function categoryFor(key: string): Category {
     return "Services";
   return "Other";
 }
+// A brand reaches India either by naming it or by covering a region that contains it.
+// Either way an explicit exclusion of India removes the brand. Whether the brand runs
+// an Indian franchise programme is settled later, on its own website.
+const indiaRegions = new Set(["in", "001", "142", "034", "sas", "asia", "world"]);
+function area(value: unknown) {
+  return typeof value === "string" ? value.trim().toLowerCase() : undefined;
+}
+export function servesIndia(locationSet?: {
+  include?: unknown[];
+  exclude?: unknown[];
+}) {
+  const include = (locationSet?.include ?? []).map(area);
+  const exclude = (locationSet?.exclude ?? []).map(area);
+  if (exclude.includes("in")) return false;
+  return include.some((value) => value !== undefined && indiaRegions.has(value));
+}
 export function indianIndexLeads(data: Index, category?: Category): Lead[] {
   const leads: Lead[] = [];
   for (const [key, group] of Object.entries(data.nsi)) {
@@ -39,11 +55,7 @@ export function indianIndexLeads(data: Index, category?: Category): Lead[] {
     if (category && category !== industry) continue;
     const [, k, v] = key.split("/");
     for (const item of group.items) {
-      if (
-        !item.locationSet?.include?.includes("in") ||
-        item.locationSet.exclude?.length
-      )
-        continue;
+      if (!servesIndia(item.locationSet)) continue;
       const name = item.displayName?.trim();
       if (!name || !item.id) continue;
       const source =

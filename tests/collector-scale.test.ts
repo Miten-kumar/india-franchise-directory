@@ -13,7 +13,7 @@ import { states } from "../lib/catalog";
 import cities from "../data/geography/india-cities.json";
 import { readFileSync } from "node:fs";
 
-test("index selects explicit India brands, retaining source identity without asserting franchise activity", () => {
+test("index selects brands that reach India, retaining source identity without asserting franchise activity", () => {
   const make = (id: string, include: string[], exclude: string[] = []) => ({
     id,
     displayName: "Bloom Hotel",
@@ -32,7 +32,10 @@ test("index selects explicit India brands, retaining source identity without ass
       "operators/tourism/hotel": { items: entries },
     },
   });
-  assert.equal(leads.length, 1);
+  // A brand named for India and a brand whose coverage contains India are both
+  // candidates; whether either runs an Indian franchise programme is settled on its
+  // own website. A brand that excludes India, or never reaches it, is not a candidate.
+  assert.equal(leads.length, 2);
   assert.equal(leads[0].official, undefined);
   assert.equal(leads[0].url, undefined);
   assert.equal(leads[0].entity, "Q130536721");

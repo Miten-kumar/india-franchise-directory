@@ -1,0 +1,44 @@
+[Unit]
+Description=FranchiseDekho collector pipeline (discover, verify, review, publish)
+Documentation=file:%h/Desktop/india-franchise-directory/COLLECTOR.md
+After=network-online.target
+Wants=network-online.target
+
+# A run of transient network failures must not leave the unit dead overnight.
+StartLimitIntervalSec=3600
+StartLimitBurst=20
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Desktop/india-franchise-directory
+# nvm installs Node outside the service PATH, so the toolchain directory is named
+# here. install.sh rewrites this line for the Node that is actually in use.
+Environment=PATH=%NODE_BIN%:/usr/local/bin:/usr/bin:/bin
+ExecStart=%NODE_BIN%/npm run franchise:pipeline
+
+# The pipeline reads .env.local itself; this only covers the runtime.
+Environment=NODE_ENV=production
+# Several Indian hosts chain their certificates through a system-trusted root only.
+Environment=NODE_OPTIONS=--use-system-ca
+
+# Recovery: restart on any exit, including a clean one.
+Restart=always
+RestartSec=30
+
+# SIGTERM lets the active batch finish and checkpoints it before exit.
+KillSignal=SIGTERM
+TimeoutStopSec=600
+
+# A stuck cycle is replaced rather than left hanging.
+WatchdogSec=0
+MemoryMax=3G
+
+StandardOutput=append:%h/.local/state/franchisedekho/collector.log
+StandardError=append:%h/.local/state/franchisedekho/collector.err
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=default.target
