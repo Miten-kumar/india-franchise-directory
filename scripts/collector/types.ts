@@ -29,6 +29,7 @@ export type Task = {
   query?: string;
   page?: number;
   cursor?: string;
+  legacyWebsiteRetry?: boolean;
   existingDraft?: boolean;
   searched?: string[];
 };

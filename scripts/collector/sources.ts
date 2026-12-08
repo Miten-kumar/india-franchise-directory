@@ -15,6 +15,7 @@ import {
   entityWebsite,
   indexUrl,
   indianIndexLeads,
+  wikidataWebsite,
 } from "./brand-index";
 import { extract } from "./extract";
 import type { Task, Result, Lead, Category } from "./types";
@@ -415,7 +416,7 @@ export async function perform(t: Task): Promise<Result> {
       tasks: [
         {
           kind: "official",
-          lead: { ...l, category: undefined, url: publicUrl(site).href },
+          lead: { ...l, category: undefined, url: wikidataWebsite(site) },
         },
       ],
     };
@@ -517,7 +518,7 @@ export async function perform(t: Task): Promise<Result> {
           return [
             {
               name: r.companyLabel.value,
-              url: publicUrl(r.website.value).href,
+              url: wikidataWebsite(r.website.value),
               source: r.company.value,
               official: true,
             },

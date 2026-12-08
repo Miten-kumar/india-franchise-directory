@@ -1,5 +1,5 @@
 import type { Category, Lead } from "./types";
-import { Stop } from "./http";
+import { publicUrl, Stop } from "./http";
 
 export const indexUrl =
   "https://cdn.jsdelivr.net/npm/name-suggestion-index@9.0.20261121/dist/json/nsi.min.json";
@@ -99,6 +99,11 @@ export function entityWebsite(
   if (urls.size !== 1) return;
   return [...urls][0];
 }
+
+export function wikidataWebsite(raw: string) {
+  return publicUrl(raw.replace(/^http:\/\//i, "https://")).href;
+}
+
 export async function boundedJson(response: Response, maxBytes: number) {
   if (
     !response.body ||

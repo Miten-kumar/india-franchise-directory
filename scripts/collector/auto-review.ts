@@ -7,11 +7,13 @@ import { brandSchema, type Profile } from "../../lib/catalog";
 import { load } from "cheerio";
 import { extract } from "./extract";
 import {
+  envInt,
   hostKey,
   html,
   publicUrl,
   refreshPolicies,
   sourceExcluded,
+  Stop,
 } from "./http";
 import { match, nameKey } from "./identity";
 import { flushPolicies, loadPolicies, startScreening } from "./policy";
@@ -29,6 +31,7 @@ const { values: a } = parseArgs({
     "skip-recheck": { type: "boolean" },
     "accept-document-check": { type: "boolean" },
     "max-age-days": { type: "string" },
+    checkpoint: { type: "boolean" },
   },
 });
 
@@ -42,6 +45,9 @@ if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200)
 const maxAgeDays = Number(a["max-age-days"] ?? 120);
 if (!Number.isSafeInteger(maxAgeDays) || maxAgeDays < 1 || maxAgeDays > 3650)
   throw Error("--max-age-days must be between 1 and 3650");
+if (a.checkpoint && (a["skip-recheck"] || acceptDocumentCheck))
+  throw Error("--checkpoint requires the standard live verification gate");
+const concurrency = envInt("COLLECTOR_REVIEW_CONCURRENCY", 4, 1, 12);
 
 type Candidate = {
   slug: string;
@@ -141,9 +147,10 @@ export type Confirmation = {
   digest: string;
   truncated: boolean;
 };
+type SourceFailure = { url: string; reason: string; retryable?: boolean };
 type Recheck =
   | { confirmed: Confirmation }
-  | { failed: { url: string; reason: string }[] };
+  | { failed: SourceFailure[] };
 // The brand has to still be named on its own page, and the page has to still be
 // about franchising, before a recorded document check counts as standing.
 const franchiseWording =
@@ -155,11 +162,15 @@ async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck>
     ...(candidate.evidence_urls ?? []),
     ...profile.sources.map(({ url }) => url),
   ].filter((url) => getDomain(url, { allowPrivateDomains: true }) === site);
-  const tried: { url: string; reason: string }[] = [];
+  const tried: SourceFailure[] = [];
   let standing: Confirmation | undefined;
   for (const url of [...new Set(ordered)].slice(0, 4)) {
     try {
       const page = await html(url);
+      if (getDomain(page.url, { allowPrivateDomains: true }) !== site) {
+        tried.push({ url, reason: "The evidence page now redirects to a different brand domain" });
+        continue;
+      }
       const digest = createHash("sha256").update(page.body).digest("hex");
       const found = extract(page.body, page.url, {
         name: profile.name,
@@ -203,6 +214,7 @@ async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck>
       tried.push({
         url,
         reason: error instanceof Error ? error.message : String(error),
+        retryable: !(error instanceof Stop),
       });
     }
   }
@@ -232,7 +244,7 @@ function evidenceReview(
     `Automated editorial review on ${today} (collector gate v1, confirmation: ${confirmed?.tier ?? "none, evidence on file"}).`,
     `Draft ${candidate.slug} revision ${candidate.revision} satisfies every readiness rule the editorial review enforces: a dated first-party source, ${profile.models.length} documented franchise model(s) (${models}) sourced from the brand's own domain, ${basis}, and no open identity or field conflict.`,
     recheckLine,
-    `Identity matched against the full catalogue with no ambiguous or conflicting match. Every cited source is a public HTTPS address on ${checks.site}, none excluded by site policy. Newest source checked ${checks.ageDays} day(s) ago.`,
+    `Identity matched against the full catalogue with no ambiguous or conflicting match. Cited sources use public HTTPS addresses and the verified programme is on ${checks.site}. Newest source checked ${checks.ageDays} day(s) ago.`,
     `No profile field was altered by this review, and no availability is claimed beyond the sourced geography already recorded.`,
   ];
   return lines.join(" ").slice(0, 2000);
@@ -240,16 +252,61 @@ function evidenceReview(
 
 async function candidates(db: pg.Client): Promise<Candidate[]> {
   const { rows } = await db.query<Candidate>(
-    `select c.slug,c.revision,c.profile,c.model_count,c.source_count,c.dated_source,
+    `with last_hold as (
+       select distinct on (task_key, details->>'revision') task_key,
+         details->>'revision' revision, details->>'retry_after' retry_after
+       from private.collection_audit
+       where $3::boolean and event='auto_review_hold'
+       order by task_key, details->>'revision', id desc
+     )
+     select c.slug,c.revision,c.profile,c.model_count,c.source_count,c.dated_source,
        c.machine_evidence,c.intake_packet,c.conflict,
        coalesce((select array_agg(value) from jsonb_array_elements_text(coalesce(c.evidence_urls,'[]'::jsonb))),'{}') evidence_urls,
        c.locations,c.territories
      from private.collection_publication_candidates c
+     left join last_hold h on h.task_key=c.slug and h.revision=c.revision::text
      where ($1::text is null or c.profile->>'category'=$1)
-     order by c.slug limit $2`,
-    [a.category ?? null, limit],
+       and (h.task_key is null or h.retry_after::timestamptz <= now())
+     order by case when $3 then h.task_key is not null end,
+       case when $3 then not c.machine_evidence end, c.slug limit $2`,
+    [a.category ?? null, limit, a.checkpoint ?? false],
   );
   return rows;
+}
+
+async function inspect(candidate: Candidate, catalogue: Awaited<ReturnType<typeof identities>>) {
+  const parsed = brandSchema.safeParse({
+    ...candidate.profile,
+    slug: candidate.slug,
+    locations: candidate.locations ?? [],
+    territories: candidate.territories ?? [],
+  });
+  if (!parsed.success)
+    return { reasons: ["The stored draft does not satisfy the published profile schema"] };
+  const profile = parsed.data;
+  const checks = staticChecks(candidate, profile);
+  const identity = match(
+    { name: profile.name, slug: profile.slug, url: profile.website, source: profile.website },
+    catalogue,
+  );
+  if (identity.ambiguous)
+    checks.failures.push("Identity matches more than one catalogue entry");
+  if (identity.slug && identity.slug !== profile.slug)
+    checks.failures.push("Identity resolves to a different catalogue entry: " + identity.slug);
+  if (checks.failures.length) return { reasons: checks.failures };
+  let confirmed: Confirmation | undefined;
+  if (!a["skip-recheck"]) {
+    const result = await recheck(profile, candidate);
+    if ("failed" in result)
+      return {
+        reasons: result.failed.length
+          ? result.failed.map(({ url, reason }) => `${url}: ${reason}`)
+          : ["No first-party evidence URL on the brand's own domain"],
+        retryable: result.failed.some(({ retryable }) => retryable),
+      };
+    confirmed = result.confirmed;
+  }
+  return { profile, confirmed, evidenceReview: evidenceReview(profile, candidate, checks, confirmed) };
 }
 
 async function main() {
@@ -258,6 +315,12 @@ async function main() {
   const approved: unknown[] = [];
   const tiers: Record<string, number> = {};
   try {
+    if (a.checkpoint) {
+      const { rows: [lock] } = await db.query<{ acquired: boolean }>(
+        "select pg_try_advisory_lock(731905,776) acquired",
+      );
+      if (!lock.acquired) throw Error("Another automated review batch is active");
+    }
     refreshPolicies();
     startScreening();
     await loadPolicies(db);
@@ -270,65 +333,40 @@ async function main() {
       accept_document_check: acceptDocumentCheck,
     });
     const catalogue = await identities(db);
-    for (const candidate of rows) {
-      const assembled = {
-        ...candidate.profile,
-        slug: candidate.slug,
-        locations: candidate.locations ?? [],
-        territories: candidate.territories ?? [],
-      };
-      const parsed = brandSchema.safeParse(assembled);
-      if (!parsed.success) {
-        held.push({
-          slug: candidate.slug,
-          reasons: ["The stored draft does not satisfy the published profile schema"],
-        });
-        continue;
-      }
-      const profile = parsed.data;
-      const checks = staticChecks(candidate, profile);
-      // The publisher refuses an ambiguous identity; the reviewer must not offer one.
-      const identity = match(
-        { name: profile.name, slug: profile.slug, url: profile.website, source: profile.website },
-        catalogue,
-      );
-      if (identity.ambiguous)
-        checks.failures.push("Identity matches more than one catalogue entry");
-      if (identity.slug && identity.slug !== profile.slug)
-        checks.failures.push("Identity resolves to a different catalogue entry: " + identity.slug);
-      if (checks.failures.length) {
-        held.push({ slug: candidate.slug, reasons: checks.failures });
-        log("auto_review_held", { slug: candidate.slug, reasons: checks.failures });
-        continue;
-      }
-      let confirmed: Confirmation | undefined;
-      if (!a["skip-recheck"]) {
-        const result = await recheck(profile, candidate);
-        if ("failed" in result) {
-          const reasons = result.failed.length
-            ? result.failed.map(({ url, reason }) => `${url}: ${reason}`)
-            : ["No first-party evidence URL on the brand's own domain"];
-          held.push({ slug: candidate.slug, reasons });
-          log("auto_review_held", { slug: candidate.slug, reasons });
+    const run = a.checkpoint && rows.length
+      ? (await db.query<{ id: string }>(
+          "insert into private.collection_runs(mode,options) values('auto_review',$1) returning id",
+          [{ category: a.category, limit }],
+        )).rows[0].id
+      : undefined;
+    for (let offset = 0; offset < rows.length; offset += concurrency) {
+      const wave = rows.slice(offset, offset + concurrency);
+      const decisions = await Promise.all(wave.map((candidate) => inspect(candidate, catalogue)));
+      for (const [index, result] of decisions.entries()) {
+        const { slug, revision } = wave[index];
+        if (result.reasons) {
+          const hold = { slug, reasons: result.reasons };
+          held.push(hold);
+          log("auto_review_held", hold);
+          if (run) {
+            const retryAfter = result.retryable
+              ? new Date(Date.now() + 86_400_000).toISOString()
+              : null;
+            await db.query(
+              "insert into private.collection_audit(run_id,task_key,event,details) values($1,$2,'auto_review_hold',$3)",
+              [run, slug, { revision, reasons: hold.reasons, retry_after: retryAfter }],
+            );
+          }
           continue;
         }
-        confirmed = result.confirmed;
+        const { profile, confirmed, evidenceReview: review } = result;
+        approved.push({ profile, revision, evidenceReview: review });
+        const tier = confirmed?.tier ?? "evidence on file";
+        tiers[tier] = (tiers[tier] ?? 0) + 1;
+        log("auto_review_approved", { slug, revision, confirmation: tier, evidence: confirmed?.url });
       }
-      approved.push({
-        profile,
-        revision: candidate.revision,
-        evidenceReview: evidenceReview(profile, candidate, checks, confirmed),
-      });
-      const tier = confirmed?.tier ?? "evidence on file";
-      tiers[tier] = (tiers[tier] ?? 0) + 1;
-      log("auto_review_approved", {
-        slug: candidate.slug,
-        revision: candidate.revision,
-        confirmation: confirmed?.tier ?? "evidence on file",
-        evidence: confirmed?.url,
-      });
+      await flushPolicies(db);
     }
-    await flushPolicies(db);
     const day = new Date().toISOString().slice(0, 10);
     const directory = a.out ?? path.join("backups", "collector", day);
     await mkdir(directory, { recursive: true });
@@ -337,8 +375,13 @@ async function main() {
     const holdFile = path.join(directory, `auto-review-${stamp}-held.json`);
     if (approved.length) await writeFile(file, JSON.stringify(approved, null, 1));
     if (held.length) await writeFile(holdFile, JSON.stringify(held, null, 1));
+    if (run) await db.query(
+      "update private.collection_runs set status='complete',finished_at=now() where id=$1",
+      [run],
+    );
     log("auto_review_complete", {
       approved: approved.length,
+      run,
       by_confirmation: tiers,
       held: held.length,
       manifest: approved.length ? file : null,

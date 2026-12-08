@@ -65,6 +65,7 @@ const { values: a, positionals } = parseArgs({
     run: { type: "string" },
     retry: { type: "boolean" },
     recheck: { type: "boolean" },
+    once: { type: "boolean" },
   },
 });
 const command = positionals[0] ?? "collect";
@@ -85,6 +86,7 @@ if (
 )
   throw Error("Unknown collector command");
 const dry = command === "dry-run";
+if (a.once && command !== "worker") throw Error("Use --once with worker");
 if (a.input && !["collect", "verify", "enrich", "dry-run"].includes(command))
   throw Error("Use --input with collect, verify, enrich or dry-run");
 const queueOnly = a["queue-only"] ?? false;
@@ -707,7 +709,7 @@ async function runCycle() {
         a.run ??
         (
           await db.query(
-            "select id from private.collection_runs order by started_at desc limit 1",
+            "select id from private.collection_runs where mode<>'auto_review' order by started_at desc limit 1",
           )
         ).rows[0]?.id;
       await summary(db, latest);
@@ -771,7 +773,7 @@ async function main() {
       reviewedTerms[key] = entries;
     }
   }
-  if (command !== "worker") {
+  if (command !== "worker" || a.once) {
     await runCycle();
     return;
   }

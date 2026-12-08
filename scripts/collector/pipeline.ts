@@ -132,7 +132,8 @@ async function cycle(count: number) {
   const collect = await stage(
     "cli.ts",
     [
-      "collect",
+      "worker",
+      "--once",
       "--target",
       String(target),
       "--max-seconds",
@@ -142,9 +143,10 @@ async function cycle(count: number) {
     collectSeconds + 600,
   );
   log("collect_stage", { code: collect.code });
+  if (stopping) return { done: false, published };
 
   await report("reviewing", { cycle: count, verified_published: published, target });
-  const review = await stage("auto-review.ts", ["--limit", String(reviewLimit)], 3600);
+  const review = await stage("auto-review.ts", ["--limit", String(reviewLimit), "--checkpoint"], 3600);
   const complete = review.events.findLast((e) => e.event === "auto_review_complete");
   const manifest = typeof complete?.manifest === "string" ? complete.manifest : undefined;
   log("review_stage", {
@@ -153,19 +155,27 @@ async function cycle(count: number) {
     held: complete?.held ?? 0,
     manifest,
   });
+  if (stopping) return { done: false, published };
 
   let publishedNow = 0;
-  if (manifest && !a["no-publish"]) {
+  let publishCode = 0;
+  if (manifest && review.code === 0 && !a["no-publish"]) {
     await report("publishing", { cycle: count, manifest, target });
     const publish = await stage("publish.ts", ["--input", manifest, "--apply"], 3600);
+    publishCode = publish.code;
     const batch = publish.events.findLast((e) => e.event === "publication_batch");
     publishedNow = Number(batch?.published ?? 0);
     log("publish_stage", { code: publish.code, published: publishedNow, held: (batch?.held as unknown[] | undefined)?.length ?? 0 });
   }
 
   const total = await verifiedPublished();
+  const stageFailure = [
+    ["collect", collect.code],
+    ["review", review.code],
+    ["publication", publishCode],
+  ].filter(([, code]) => code !== 0).map(([name, code]) => `${name} exited with code ${code}`).join(", ");
   await report(
-    "idle",
+    stageFailure ? "recovering" : "idle",
     {
       cycle: count,
       verified_published: total,
@@ -174,8 +184,9 @@ async function cycle(count: number) {
       published_this_cycle: publishedNow,
       collect_exit: collect.code,
       review_exit: review.code,
+      publish_exit: publishCode,
     },
-    { reset: true },
+    stageFailure ? { error: stageFailure } : { reset: true },
   );
   return { done: total >= target, published: total };
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { screenTerms, SCREENER_VERSION, hydratePolicies } from "../scripts/collector/http";
 import { programmeLinks, wikipediaCategories } from "../scripts/collector/sources";
-import { servesIndia } from "../scripts/collector/brand-index";
+import { servesIndia, wikidataWebsite } from "../scripts/collector/brand-index";
 
 test("the terms screener excludes sites that forbid automated collection", () => {
   const restricted = [
@@ -86,4 +86,11 @@ test("wikipedia categories cover every industry and never repeat", () => {
   assert.equal(new Set(all).size, all.length);
   assert.ok(wikipediaCategories("Food & Beverage").length >= 5);
   assert.ok(all.length > wikipediaCategories("Retail").length);
+});
+
+test("a legacy Wikidata website stays on the same host and uses normal public HTTPS validation", () => {
+  assert.equal(wikidataWebsite("http://www.example.com/shop"), "https://www.example.com/shop");
+  assert.equal(wikidataWebsite("https://www.example.com/shop"), "https://www.example.com/shop");
+  assert.throws(() => wikidataWebsite("http://localhost/shop"), /Non-public/);
+  assert.throws(() => wikidataWebsite("http://user@example.com/shop"), /Non-public/);
 });

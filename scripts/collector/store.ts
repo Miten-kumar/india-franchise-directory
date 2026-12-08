@@ -11,7 +11,9 @@ import type { Category, Identity, Lead, Result, Task } from "./types";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function taskKey(t: Task) {
   if (t.kind === "entity" && t.lead?.entity)
-    return hash(JSON.stringify(["entity", t.lead.entity]));
+    return hash(JSON.stringify(t.legacyWebsiteRetry
+      ? ["entity", t.lead.entity, "https"]
+      : ["entity", t.lead.entity]));
   return hash(
     JSON.stringify([
       t.kind,
@@ -224,11 +226,21 @@ export async function uncheckedProgrammeSeeds(db: pg.Client, category?: Category
       and t.payload->'lead'->>'entity'=l.payload->>'entity'
     )))
     order by l.key`, [category ?? null]);
-  return rows.flatMap(({ payload: lead }): Task[] => {
+  const { rows: oldEntities } = await db.query<{ payload: Task }>(`select distinct on (t.key) t.payload
+    from private.collection_tasks t
+    where t.status='blocked' and t.error='Non-public HTTPS address' and t.payload->>'kind'='entity'
+    and not (t.payload ? 'legacyWebsiteRetry')
+    and ($1::text is null or t.payload->'lead'->>'category'=$1)
+    and not exists (
+      select from private.collection_leads l where l.payload->>'entity'=t.payload->'lead'->>'entity'
+      and (l.brand_slug is not null or cardinality(l.possible_matches)>0)
+    ) order by t.key`, [category ?? null]);
+  const tasks = rows.flatMap(({ payload: lead }): Task[] => {
     if (lead.url) return [{ kind: "official", lead }];
     if (!lead.entity) return [];
     return [{ kind: "entity", lead, url: "https://www.wikidata.org/wiki/Special:EntityData/" + lead.entity + ".json" }];
   });
+  return [...tasks, ...oldEntities.map(({ payload }) => ({ ...payload, legacyWebsiteRetry: true }))];
 }
 
 export async function attachProgrammeIdentities(db: pg.Client, tasks: Task[]) {
