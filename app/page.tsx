@@ -29,6 +29,7 @@ import { hasInvestment, investmentBands } from "@/lib/investment";
 import { QuickSearch } from "@/components/quick-search";
 import { StorefrontIcon } from "@/components/storefront-icon";
 import { discoveryHref } from "@/lib/discovery-filters";
+import { directoryPage } from "@/lib/directory-page";
 
 const count = new Intl.NumberFormat("en-IN");
 export const dynamic = "force-dynamic";
@@ -211,6 +212,10 @@ const planningTools: {
 
 async function HomeCatalogue() {
   const summary = await catalogueSummary();
+  // What a visitor can actually reach from the directory: published profiles and
+  // released previews together, counted through the same query the directory runs,
+  // so the headline figure and the directory's own total cannot drift apart.
+  const { total: catalogued } = await directoryPage({});
   const bands = investmentBands.filter((band) =>
     summary.availableBands.includes(band.value),
   );
@@ -219,13 +224,14 @@ async function HomeCatalogue() {
   );
   type Metric = [label: string, value: number | null, icon: ComponentType];
   const metrics: Metric[] = [
+    ["Brands in catalogue", catalogued, LayoutGrid],
     ["Published brands", summary.published, StorefrontIcon],
     ["Documented outlets", summary.outlets, OutletOutline],
     ["States & UTs", summary.states, IndiaOutline],
-    ["Documented cities", summary.cities, MapPin],
     ["Brands with investment data", summary.investments, InvestmentOutline],
   ];
   const extraMetrics: Metric[] = [
+    ["Documented cities", summary.cities, MapPin],
     ["Verified franchisor organizations", summary.franchisors, Landmark],
     ["Categories", summary.categories, LayoutGrid],
     ["Brands with open territories", summary.openTerritories, Compass],
