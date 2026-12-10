@@ -45,7 +45,11 @@ if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200)
 const maxAgeDays = Number(a["max-age-days"] ?? 120);
 if (!Number.isSafeInteger(maxAgeDays) || maxAgeDays < 1 || maxAgeDays > 3650)
   throw Error("--max-age-days must be between 1 and 3650");
-if (a.checkpoint && (a["skip-recheck"] || acceptDocumentCheck))
+// --skip-recheck still cannot be checkpointed: it publishes without re-reading the
+// cited page at all. --accept-document-check now can, because it no longer produces a
+// verified profile: a draft resting on a recorded document check is published with an
+// unverified standing, and only a live programme reading marks a brand verified.
+if (a.checkpoint && a["skip-recheck"])
   throw Error("--checkpoint requires the standard live verification gate");
 const concurrency = envInt("COLLECTOR_REVIEW_CONCURRENCY", 4, 1, 12);
 
@@ -155,6 +159,10 @@ type Recheck =
 // about franchising, before a recorded document check counts as standing.
 const franchiseWording =
   /\bfranchis(?:e|ee|es|ing|or)\b|\bdealership\b|\bdistributorship\b/i;
+// The standing is only claimed for India, so the page has to speak to India at all.
+// This is a scope check on an unverified publication, never evidence of a programme.
+const indianScope =
+  /\bindia\b|\bindian\b|\bbharat\b|₹|\brupees?\b|\binr\b|\bpan india\b|\bgst\b/i;
 async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck> {
   const site = getDomain(profile.website, { allowPrivateDomains: true });
   const ordered = [
@@ -183,7 +191,14 @@ async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck>
         const text = load(page.body).text().replace(/\s+/g, " ");
         const namesBrand = nameKey(text).includes(nameKey(profile.name));
         const franchising = franchiseWording.test(text);
-        if (acceptDocumentCheck && candidate.intake_packet && namesBrand && franchising)
+        const indian = indianScope.test(text);
+        if (
+          acceptDocumentCheck &&
+          candidate.intake_packet &&
+          namesBrand &&
+          franchising &&
+          indian
+        )
           standing ??= {
             url: page.url,
             tier: "source",
@@ -195,7 +210,8 @@ async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck>
           reason:
             (found.reason ?? "No franchise programme found") +
             (namesBrand ? "" : "; the page no longer names the brand") +
-            (franchising ? "" : "; the page carries no franchise wording"),
+            (franchising ? "" : "; the page carries no franchise wording") +
+            (indian ? "" : "; the page does not refer to India"),
         });
         continue;
       }
@@ -226,12 +242,17 @@ function evidenceReview(
   candidate: Candidate,
   checks: ReturnType<typeof staticChecks>,
   confirmed: Confirmation | undefined,
+  humanDocumentCheck: boolean,
 ) {
   const today = new Date().toISOString().slice(0, 10);
   const models = profile.models.map(({ name }) => name).join(", ");
   const basis = [
     candidate.machine_evidence ? "collector first-party evidence" : undefined,
-    candidate.intake_packet ? "an individual first-party document check" : undefined,
+    candidate.intake_packet
+      ? humanDocumentCheck
+        ? "an individual first-party document check"
+        : "a recorded first-party evidence packet, not an individual document check"
+      : undefined,
   ]
     .filter(Boolean)
     .join(" and ");
@@ -239,15 +260,31 @@ function evidenceReview(
     ? "The cited pages were not re-fetched in this batch; publication rests on the evidence already on file."
     : confirmed.tier === "programme"
       ? `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: the page still states the Indian franchise programme (${confirmed.programme}). Page digest ${confirmed.digest.slice(0, 16)}.`
-      : `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: it is still reachable, still names the brand and still carries franchise wording, but the extractor could not re-derive the programme text from the page. The programme rests on the recorded first-party document check, not on this fetch. Page digest ${confirmed.digest.slice(0, 16)}.`;
+      : `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: it is still reachable, still names the brand, still carries franchise wording and still refers to India, but the extractor could not re-derive the programme text from the page. The programme rests on ${humanDocumentCheck ? "the recorded individual first-party document check" : "the recorded first-party evidence packet"}, not on this fetch, so the profile is published with an unverified standing and is not presented as a confirmed franchise opportunity. Page digest ${confirmed.digest.slice(0, 16)}.`;
   const lines = [
-    `Automated editorial review on ${today} (collector gate v1, confirmation: ${confirmed?.tier ?? "none, evidence on file"}).`,
+    `Automated editorial review on ${today} (collector gate v1, confirmation: ${confirmed?.tier ?? "none, evidence on file"}, standing: ${confirmed?.tier === "programme" ? "verified" : "unverified"}).`,
     `Draft ${candidate.slug} revision ${candidate.revision} satisfies every readiness rule the editorial review enforces: a dated first-party source, ${profile.models.length} documented franchise model(s) (${models}) sourced from the brand's own domain, ${basis}, and no open identity or field conflict.`,
     recheckLine,
     `Identity matched against the full catalogue with no ambiguous or conflicting match. Cited sources use public HTTPS addresses and the verified programme is on ${checks.site}. Newest source checked ${checks.ageDays} day(s) ago.`,
     `No profile field was altered by this review, and no availability is claimed beyond the sourced geography already recorded.`,
   ];
   return lines.join(" ").slice(0, 2000);
+}
+
+// readiness treats an intake packet as sufficient evidence whether a person read the
+// document or the packet merely asserts that a franchise page exists. For the audit
+// trail those are not the same thing, and the spec requires them kept apart: of 433
+// packets on file, 420 record only an evidence type, and 9 record an actual individual
+// first-party document check. Only the latter may be described as one.
+async function humanChecked(db: pg.Client, slugs: string[]) {
+  if (!slugs.length) return new Set<string>();
+  const { rows } = await db.query<{ brand_slug: string }>(
+    `select distinct brand_slug from public.brand_research_intake
+     where brand_slug = any($1::text[])
+       and supplied->>'research_method' = 'individual first-party document check'`,
+    [slugs],
+  );
+  return new Set(rows.map(({ brand_slug }) => brand_slug));
 }
 
 async function candidates(db: pg.Client): Promise<Candidate[]> {
@@ -274,7 +311,11 @@ async function candidates(db: pg.Client): Promise<Candidate[]> {
   return rows;
 }
 
-async function inspect(candidate: Candidate, catalogue: Awaited<ReturnType<typeof identities>>) {
+async function inspect(
+  candidate: Candidate,
+  catalogue: Awaited<ReturnType<typeof identities>>,
+  humanDocumentCheck: boolean,
+) {
   const parsed = brandSchema.safeParse({
     ...candidate.profile,
     slug: candidate.slug,
@@ -306,7 +347,12 @@ async function inspect(candidate: Candidate, catalogue: Awaited<ReturnType<typeo
       };
     confirmed = result.confirmed;
   }
-  return { profile, confirmed, evidenceReview: evidenceReview(profile, candidate, checks, confirmed) };
+  return {
+    profile,
+    confirmed,
+    humanDocumentCheck,
+    evidenceReview: evidenceReview(profile, candidate, checks, confirmed, humanDocumentCheck),
+  };
 }
 
 async function main() {
@@ -333,6 +379,7 @@ async function main() {
       accept_document_check: acceptDocumentCheck,
     });
     const catalogue = await identities(db);
+    const humanChecks = await humanChecked(db, rows.map(({ slug }) => slug));
     const run = a.checkpoint && rows.length
       ? (await db.query<{ id: string }>(
           "insert into private.collection_runs(mode,options) values('auto_review',$1) returning id",
@@ -341,7 +388,9 @@ async function main() {
       : undefined;
     for (let offset = 0; offset < rows.length; offset += concurrency) {
       const wave = rows.slice(offset, offset + concurrency);
-      const decisions = await Promise.all(wave.map((candidate) => inspect(candidate, catalogue)));
+      const decisions = await Promise.all(
+        wave.map((candidate) => inspect(candidate, catalogue, humanChecks.has(candidate.slug))),
+      );
       for (const [index, result] of decisions.entries()) {
         const { slug, revision } = wave[index];
         if (result.reasons) {
@@ -359,11 +408,31 @@ async function main() {
           }
           continue;
         }
-        const { profile, confirmed, evidenceReview: review } = result;
-        approved.push({ profile, revision, evidenceReview: review });
+        const { profile, confirmed, evidenceReview: review, humanDocumentCheck } = result;
+        // Only a live programme reading verifies a brand. Everything else is
+        // searchable with an unverified standing and says so on the profile.
+        const publishAs =
+          confirmed?.tier === "programme" ? "verified" : "unverified";
+        // What the standing rests on, named for the audit trail rather than inferred
+        // from it. An intake packet that only records an evidence type is not a person
+        // reading a document, and must not be filed as one.
+        const basis =
+          publishAs === "verified"
+            ? "collector_first_party_programme"
+            : humanDocumentCheck
+              ? "human_document_check"
+              : "recorded_intake_packet";
+        approved.push({ profile, revision, evidenceReview: review, publishAs, basis });
         const tier = confirmed?.tier ?? "evidence on file";
         tiers[tier] = (tiers[tier] ?? 0) + 1;
-        log("auto_review_approved", { slug, revision, confirmation: tier, evidence: confirmed?.url });
+        log("auto_review_approved", {
+          slug,
+          revision,
+          confirmation: tier,
+          publish_as: publishAs,
+          basis,
+          evidence: confirmed?.url,
+        });
       }
       await flushPolicies(db);
     }

@@ -13,6 +13,7 @@ import {
   BookOpenCheck,
   BadgeCheck,
   CalendarDays,
+  CircleDashed,
 } from "lucide-react";
 import { CoverImage } from "./cover-image";
 import { categoryArt } from "@/lib/category-art";
@@ -22,6 +23,7 @@ import {
   categories,
   investment,
   displayDate,
+  verification,
   slugify,
   type Brand,
   type CardBrand,
@@ -75,14 +77,21 @@ export function CategoryTiles({ counts }: { counts?: Record<string, number> }) {
   );
 }
 export function SourceLabel({ b }: { b: CardBrand }) {
+  const standing = verification(b);
   return (
-    <span className="source-label">
-      {b.confirmation ? <BadgeCheck size={14} /> : <BookOpenCheck size={14} />}{" "}
-      {b.confirmation
+    <span className={"source-label standing-" + standing}>
+      {standing === "confirmed" ? (
+        <BadgeCheck size={14} />
+      ) : standing === "verified" ? (
+        <BookOpenCheck size={14} />
+      ) : (
+        <CircleDashed size={14} />
+      )}{" "}
+      {standing === "confirmed"
         ? "Brand verified"
-        : b.reviewed
+        : standing === "verified"
           ? "Official source checked"
-          : "First-party sources"}
+          : "Unverified · identity only"}
     </span>
   );
 }

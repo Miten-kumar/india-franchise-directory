@@ -13,6 +13,15 @@ const manifestSchema = z.array(z.strictObject({
   profile: brandSchema,
   revision: z.number().int().nonnegative(),
   evidenceReview: z.string().trim().min(15).max(2000),
+  // The standing the review reached. A manifest without it predates the two
+  // standings and is published verified, as it was reviewed to be.
+  publishAs: z.enum(["verified", "unverified"]).default("verified"),
+  // What the standing rests on. The reviewer decides it, because only the reviewer can
+  // see whether the intake packet records a person reading a document or merely asserts
+  // an evidence type. Inferring it here from the standing alone filed 4 publications as
+  // human document checks that no person had made.
+  basis: z.enum(["collector_first_party_programme", "human_document_check", "recorded_intake_packet"])
+    .optional(),
   sharedWebsite: z.strictObject({
     differentFrom: z.array(z.string().regex(/^[a-z0-9-]+$/)).min(1).max(100),
     source: z.url().refine((url) => url.startsWith("https://")),
@@ -99,7 +108,12 @@ async function main() {
       console.log(JSON.stringify({ event: "publication_started", run, profiles: items.length }));
     }
     let identityRows = await identities(db);
-    for (const { profile, revision, evidenceReview, sharedWebsite } of items) {
+    for (const { profile, revision, evidenceReview, sharedWebsite, publishAs, basis } of items) {
+      const verified = publishAs === "verified";
+      // A manifest from before the distinction existed says only that it was not a live
+      // programme reading, which is all that can honestly be recorded for it.
+      const standingBasis =
+        basis ?? (verified ? "collector_first_party_programme" : "recorded_intake_packet");
       const { slug, name, website } = profile;
       try {
         const evidenceUrls = [...profile.sources.map(({ url }) => url), ...profile.models.map(({ source }) => source)];
@@ -114,7 +128,10 @@ async function main() {
             });
         if (publishedOnly && row?.status !== "published") throw Error("Public profile missing");
         const same = row && sameProfile(row, profile);
-        const alreadyPublished = row?.status === "published" && row.reviewed && same;
+        // An unverified publication is not "already published" once the brand has
+        // been verified: verifying is an upgrade, and never a downgrade.
+        const alreadyPublished =
+          row?.status === "published" && same && (row.reviewed || !verified);
         const candidates = sharedWebsite ? distinctBrandScope({ name, slug, website }, identityRows, sharedWebsite.differentFrom) : identityRows;
         const identity = match({ name, slug, url: website, source: website }, candidates);
         if (identity.ambiguous || (identity.slug && identity.slug !== slug) || (row && !identity.slug))
@@ -142,20 +159,33 @@ async function main() {
             if (draft.error) throw Error(draft.error.message);
             expectedRevision = 1;
           }
-          const save = await editor.rpc("save_brand", { p_data: profile, p_status: "published", p_reviewed: true, p_revision: expectedRevision });
+          const save = await editor.rpc("save_brand", { p_data: profile, p_status: "published", p_reviewed: verified, p_revision: expectedRevision });
           if (save.error) throw Error(save.error.message);
           if (!row) identityRows = await identities(db);
         }
         const live = await publicDb.from("brands").select(columns).eq("slug", slug).single<BrandRow>();
-        if (live.error || live.data.status !== "published" || !live.data.reviewed || !sameProfile(live.data, profile))
+        if (live.error || live.data.status !== "published" || !sameProfile(live.data, profile))
+          throw Error("Public publication failed");
+        if (verified && !live.data.reviewed)
           throw Error("Public verification failed");
         await db.query(`insert into private.collection_audit(run_id,task_key,event,details)
           select $1,$2,'editorial_publication',$3 where not exists (
             select from private.collection_audit where run_id=$1 and task_key=$2 and event='editorial_publication'
-          )`, [run, slug, { slug, revision: live.data.revision, evidenceReview, sharedWebsite, sources: profile.sources.map((s) => s.url) }]);
+          )`, [run, slug, {
+            slug,
+            revision: live.data.revision,
+            // The bases stay apart in the audit trail: a live programme reading, a
+            // recorded individual first-party document check, or an intake packet that
+            // records an evidence type and nothing about who read it.
+            standing: publishAs,
+            basis: standingBasis,
+            evidenceReview,
+            sharedWebsite,
+            sources: profile.sources.map((s) => s.url),
+          }]);
         if (alreadyPublished) existing++;
         else published++;
-        console.log(JSON.stringify({ event: alreadyPublished ? "already_verified" : "published", slug }));
+        console.log(JSON.stringify({ event: alreadyPublished ? "already_verified" : "published", slug, standing: publishAs }));
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         held.push({ slug, reason });
