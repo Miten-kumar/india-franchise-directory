@@ -236,6 +236,10 @@ async function cycle(count: number) {
           "--once",
           "--target",
           String(target),
+          // Retry the brands an earlier pass never managed to read: a robots file that
+          // could not be fetched, a transport error, a page over the size limit. A
+          // host that refused collection is still never revisited.
+          "--recheck",
           "--max-seconds",
           String(collectSeconds),
           ...(sources ? ["--source", sources] : []),

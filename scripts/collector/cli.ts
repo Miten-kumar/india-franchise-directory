@@ -431,10 +431,16 @@ async function execute(db: pg.Client) {
       // leave that brand permanently thin.
       const depthFirst = filters.sources.includes("incomplete") &&
         !filters.sources.includes("catalog");
+      // A task already queued is not queued again, except on a recheck pass, where a
+      // task that failed without the site refusing it is re-opened: the queue records
+      // that it was tried, not that the page was read.
+      const reopened = history?.retryable ?? new Set<string>();
+      const pending = (task: Task) =>
+        !scheduled!.has(taskKey(task)) || reopened.has(taskKey(task));
       const tasks = target && scheduled
         ? [
-            ...[...programmes, ...discoveryTasks].filter((task) => !scheduled.has(taskKey(task))),
-            ...(depthFirst ? fromDB : fromDB.filter((task) => !scheduled.has(taskKey(task)))),
+            ...[...programmes, ...discoveryTasks].filter(pending),
+            ...(depthFirst ? fromDB : fromDB.filter(pending)),
           ]
         : allTasks;
       if (!tasks.length && (queueOnly || (target && !filters.cities))) {

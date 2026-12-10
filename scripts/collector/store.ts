@@ -286,14 +286,27 @@ export async function attachProgrammeIdentities(db: pg.Client, tasks: Task[]) {
 const refusedCollection =
   /^(?:Source terms exclude automated collection|Site terms restrict collection|Disallowed by robots\.txt|Page restricts automated indexing)/;
 export async function programmeHistory(db: pg.Client, recheck = false) {
-  const { rows } = await db.query<{ key: string; kind: string; url: string; error: string | null }>(`select distinct key,
-    payload->>'kind' kind,coalesce(payload->>'url',payload->'lead'->>'url') url,error
+  const { rows } = await db.query<{ key: string; kind: string; url: string; error: string | null; status: string }>(`select distinct key,
+    payload->>'kind' kind,coalesce(payload->>'url',payload->'lead'->>'url') url,error,status
     from private.collection_tasks`);
   const scheduled = new Set<string>();
   const attempted = new Set<string>();
   const restrictedHosts = new Set<string>();
-  for (const { key: task, kind, url, error } of rows) {
+  // Tasks a recheck pass re-opens: the attempt ended without reaching the page, for a
+  // reason that was never the site's refusal — a robots file that could not be
+  // fetched, a transport or certificate error, a response that exceeded the size
+  // limit. The task key was queued once, so the scheduled filter would otherwise drop
+  // it for good and the brand behind it would never be read. A task that completed is
+  // not re-opened: it has already given what it had.
+  const retryable = new Set<string>();
+  for (const { key: task, kind, url, error, status } of rows) {
     scheduled.add(task);
+    if (
+      recheck &&
+      (status === "blocked" || status === "failed") &&
+      !(error && refusedCollection.test(error))
+    )
+      retryable.add(task);
     if (kind !== "official") continue;
     const key = programmeKey(url);
     if (!key) continue;
@@ -302,7 +315,7 @@ export async function programmeHistory(db: pg.Client, recheck = false) {
     if (!recheck || (error && refusedCollection.test(error))) attempted.add(key);
     if (error && refusedCollection.test(error)) restrictedHosts.add(hostKey(url));
   }
-  return { attempted, restrictedHosts, scheduled };
+  return { attempted, restrictedHosts, scheduled, retryable };
 }
 export async function enqueue(db: pg.Client, id: string, tasks: Task[]) {
   if (!tasks.length) return;
