@@ -3,30 +3,14 @@ import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { brandSchema, type Profile } from "../../lib/catalog";
+import { type Profile } from "../../lib/catalog";
+import { manifestSchema } from "./manifest";
 import { sourceExcluded } from "./http";
 import { match } from "./identity";
 import { distinctBrandScope } from "./programmes";
 import { connect, hash, identities } from "./store";
 
-const manifestSchema = z.array(z.strictObject({
-  profile: brandSchema,
-  revision: z.number().int().nonnegative(),
-  evidenceReview: z.string().trim().min(15).max(2000),
-  // The standing the review reached. A manifest without it predates the two
-  // standings and is published verified, as it was reviewed to be.
-  publishAs: z.enum(["verified", "unverified"]).default("verified"),
-  // What the standing rests on. The reviewer decides it, because only the reviewer can
-  // see whether the intake packet records a person reading a document or merely asserts
-  // an evidence type. Inferring it here from the standing alone filed 4 publications as
-  // human document checks that no person had made.
-  basis: z.enum(["collector_first_party_programme", "human_document_check", "recorded_intake_packet"])
-    .optional(),
-  sharedWebsite: z.strictObject({
-    differentFrom: z.array(z.string().regex(/^[a-z0-9-]+$/)).min(1).max(100),
-    source: z.url().refine((url) => url.startsWith("https://")),
-  }).optional(),
-})).min(1).max(200);
+
 
 type BrandRow = {
   revision: number;

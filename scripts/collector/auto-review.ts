@@ -23,6 +23,13 @@ import type pg from "pg";
 const log = (event: string, details: object = {}) =>
   console.log(JSON.stringify({ event, ...details }));
 
+// The review rules, versioned. A hold records the gate that refused the draft, and
+// only a hold from the current gate suppresses a candidate: when the rules change,
+// drafts refused by an older gate are reconsidered under the new one instead of
+// staying held on a decision that no longer applies. v2 publishes an established
+// Indian brand with an unverified standing where v1 held it for a programme reading.
+const gate = "v2";
+
 const { values: a } = parseArgs({
   options: {
     limit: { type: "string" },
@@ -146,7 +153,10 @@ function staticChecks(candidate: Candidate, profile: Profile) {
  */
 export type Confirmation = {
   url: string;
-  tier: "programme" | "source";
+  // programme: the page states the Indian franchise programme, which verifies the
+  // brand. source: the programme rests on a recorded evidence packet. identity: only
+  // the brand's identity and India relevance were established on this fetch.
+  tier: "programme" | "source" | "identity";
   programme?: string;
   digest: string;
   truncated: boolean;
@@ -192,16 +202,20 @@ async function recheck(profile: Profile, candidate: Candidate): Promise<Recheck>
         const namesBrand = nameKey(text).includes(nameKey(profile.name));
         const franchising = franchiseWording.test(text);
         const indian = indianScope.test(text);
-        if (
-          acceptDocumentCheck &&
-          candidate.intake_packet &&
-          namesBrand &&
-          franchising &&
-          indian
-        )
+        // Publication and verification are separate states. A page that still names
+        // the brand, still carries franchise wording and still refers to India
+        // establishes the identity and India relevance an unverified standing claims,
+        // which is all this records; the programme itself remains unverified, and the
+        // profile carries the unverified tag everywhere in the catalogue. Holding the
+        // draft instead would keep an established Indian brand out of the directory
+        // over evidence the standing never asserts.
+        if (namesBrand && franchising && indian)
           standing ??= {
             url: page.url,
-            tier: "source",
+            tier:
+              acceptDocumentCheck && candidate.intake_packet
+                ? "source"
+                : "identity",
             digest,
             truncated: Boolean(page.truncated),
           };
@@ -260,12 +274,14 @@ function evidenceReview(
     ? "The cited pages were not re-fetched in this batch; publication rests on the evidence already on file."
     : confirmed.tier === "programme"
       ? `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: the page still states the Indian franchise programme (${confirmed.programme}). Page digest ${confirmed.digest.slice(0, 16)}.`
-      : `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: it is still reachable, still names the brand, still carries franchise wording and still refers to India, but the extractor could not re-derive the programme text from the page. The programme rests on ${humanDocumentCheck ? "the recorded individual first-party document check" : "the recorded first-party evidence packet"}, not on this fetch, so the profile is published with an unverified standing and is not presented as a confirmed franchise opportunity. Page digest ${confirmed.digest.slice(0, 16)}.`;
+      : confirmed.tier === "source"
+        ? `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: it is still reachable, still names the brand, still carries franchise wording and still refers to India, but the extractor could not re-derive the programme text from the page. The programme rests on ${humanDocumentCheck ? "the recorded individual first-party document check" : "the recorded first-party evidence packet"}, not on this fetch, so the profile is published with an unverified standing and is not presented as a confirmed franchise opportunity. Page digest ${confirmed.digest.slice(0, 16)}.`
+        : `Re-fetched ${confirmed.url} under the site's robots policy and terms before publishing: it is still reachable, still names the brand, still carries franchise wording and still refers to India, but the extractor could not re-derive the programme text, and this review does not rest the programme on a recorded evidence packet. This fetch establishes the brand's identity and India relevance and nothing further, so the profile is published with an unverified standing, carries the unverified tag throughout the catalogue and is not presented as a confirmed franchise opportunity. Page digest ${confirmed.digest.slice(0, 16)}.`;
   const lines = [
-    `Automated editorial review on ${today} (collector gate v1, confirmation: ${confirmed?.tier ?? "none, evidence on file"}, standing: ${confirmed?.tier === "programme" ? "verified" : "unverified"}).`,
+    `Automated editorial review on ${today} (collector gate ${gate}, confirmation: ${confirmed?.tier ?? "none, evidence on file"}, standing: ${confirmed?.tier === "programme" ? "verified" : "unverified"}).`,
     `Draft ${candidate.slug} revision ${candidate.revision} satisfies every readiness rule the editorial review enforces: a dated first-party source, ${profile.models.length} documented franchise model(s) (${models}) sourced from the brand's own domain, ${basis}, and no open identity or field conflict.`,
     recheckLine,
-    `Identity matched against the full catalogue with no ambiguous or conflicting match. Cited sources use public HTTPS addresses and the verified programme is on ${checks.site}. Newest source checked ${checks.ageDays} day(s) ago.`,
+    `Identity matched against the full catalogue with no ambiguous or conflicting match. Cited sources use public HTTPS addresses and ${confirmed?.tier === "programme" ? `the verified programme is on ${checks.site}` : `the cited sources are on ${checks.site}`}. Newest source checked ${checks.ageDays} day(s) ago.`,
     `No profile field was altered by this review, and no availability is claimed beyond the sourced geography already recorded.`,
   ];
   return lines.join(" ").slice(0, 2000);
@@ -293,7 +309,7 @@ async function candidates(db: pg.Client): Promise<Candidate[]> {
        select distinct on (task_key, details->>'revision') task_key,
          details->>'revision' revision, details->>'retry_after' retry_after
        from private.collection_audit
-       where $3::boolean and event='auto_review_hold'
+       where $3::boolean and event='auto_review_hold' and details->>'gate'=$4
        order by task_key, details->>'revision', id desc
      )
      select c.slug,c.revision,c.profile,c.model_count,c.source_count,c.dated_source,
@@ -306,7 +322,7 @@ async function candidates(db: pg.Client): Promise<Candidate[]> {
        and (h.task_key is null or h.retry_after::timestamptz <= now())
      order by case when $3 then h.task_key is not null end,
        case when $3 then not c.machine_evidence end, c.slug limit $2`,
-    [a.category ?? null, limit, a.checkpoint ?? false],
+    [a.category ?? null, limit, a.checkpoint ?? false, gate],
   );
   return rows;
 }
@@ -372,6 +388,7 @@ async function main() {
     await loadPolicies(db);
     const rows = await candidates(db);
     log("auto_review_started", {
+      gate,
       candidates: rows.length,
       limit,
       max_age_days: maxAgeDays,
@@ -403,7 +420,7 @@ async function main() {
               : null;
             await db.query(
               "insert into private.collection_audit(run_id,task_key,event,details) values($1,$2,'auto_review_hold',$3)",
-              [run, slug, { revision, reasons: hold.reasons, retry_after: retryAfter }],
+              [run, slug, { revision, gate, reasons: hold.reasons, retry_after: retryAfter }],
             );
           }
           continue;
@@ -419,9 +436,11 @@ async function main() {
         const basis =
           publishAs === "verified"
             ? "collector_first_party_programme"
-            : humanDocumentCheck
-              ? "human_document_check"
-              : "recorded_intake_packet";
+            : confirmed?.tier === "identity"
+              ? "identity_and_india_scope"
+              : humanDocumentCheck
+                ? "human_document_check"
+                : "recorded_intake_packet";
         approved.push({ profile, revision, evidenceReview: review, publishAs, basis });
         const tier = confirmed?.tier ?? "evidence on file";
         tiers[tier] = (tiers[tier] ?? 0) + 1;

@@ -9,6 +9,7 @@ import {
 } from "../lib/catalog";
 import { discoveryFilters, verificationOptions } from "../lib/discovery-filters";
 import { stageFailureProblems } from "../scripts/collector/health";
+import { manifestSchema } from "../scripts/collector/manifest";
 import records from "../data/brands.json";
 
 const brand = (over: Partial<Brand> = {}): Brand => ({
@@ -98,4 +99,28 @@ test("monitoring sees a stage that fails every other cycle", () => {
   // A worker that has not reported a tally is not accused of anything.
   assert.deepEqual(stageFailureProblems([{ worker: "collector@test", details: null }]), []);
   assert.deepEqual(stageFailureProblems(worker({})), []);
+});
+
+// The collector gate publishes an established Indian brand with an unverified
+// standing when the programme text could not be re-derived. The manifest it writes
+// has to be one the publisher accepts, so the two schemas are checked against each
+// other here rather than discovered at publication time.
+test("an identity-only standing is publishable as unverified", () => {
+  const entry = {
+    profile: brandSchema.parse(records[0]),
+    revision: 2,
+    evidenceReview:
+      "Automated editorial review (collector gate v2, confirmation: identity, standing: unverified).",
+    publishAs: "unverified" as const,
+    basis: "identity_and_india_scope" as const,
+  };
+  const parsed = manifestSchema.parse([entry]);
+  assert.equal(parsed[0].publishAs, "unverified");
+  assert.equal(parsed[0].basis, "identity_and_india_scope");
+  // The standing never reads as verified, whatever the basis records.
+  assert.equal(verification(brand({ reviewed: false })), "unverified");
+  // A basis the publisher does not know must not slip through unnoticed.
+  assert.throws(() =>
+    manifestSchema.parse([{ ...entry, basis: "identity_assumed" }]),
+  );
 });
