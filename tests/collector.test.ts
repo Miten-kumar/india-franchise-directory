@@ -256,3 +256,36 @@ test("an unregistered official brand page can establish an Indian master franchi
   ])
     assert.equal(extract(page(wording), site, lead).evidence, undefined);
 });
+
+// A profile's image is read from the page it already cites, so it carries the same
+// source and check date as every other claim. A brand whose page offers no usable
+// image keeps its monogram: nothing is substituted from a third party.
+test("a brand logo is sourced from the page the profile cites", () => {
+  const l = { source: official, official: true };
+  const withLogo = recorded.replace(
+    "<main>",
+    '<script type="application/ld+json">{"@type":"Organization","logo":{"url":"https://igeniusindia.in/img/logo.png"}}</script><main>',
+  );
+  const logo = extract(withLogo, official, l).evidence?.profile.logo;
+  assert.equal(logo?.src, "https://igeniusindia.in/img/logo.png");
+  // The citation is the page that was read, which the publisher lists as a source.
+  assert.equal(logo?.source, official);
+  assert.match(logo?.alt ?? "", /I-Genius/);
+  // The brand's own declaration outranks a social preview image.
+  const both = withLogo.replace(
+    "<main>",
+    '<meta property="og:image" content="https://igeniusindia.in/img/banner.jpg"><main>',
+  );
+  assert.equal(
+    extract(both, official, l).evidence?.profile.logo?.src,
+    "https://igeniusindia.in/img/logo.png",
+  );
+  // No image on the page, and none invented.
+  assert.equal(extract(recorded, official, l).evidence?.profile.logo, undefined);
+  // An insecure or non-image address is not accepted.
+  const insecure = recorded.replace(
+    "<main>",
+    '<link rel="apple-touch-icon" href="http://igeniusindia.in/icon.png"><main>',
+  );
+  assert.equal(extract(insecure, official, l).evidence?.profile.logo, undefined);
+});
