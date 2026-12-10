@@ -267,8 +267,29 @@ export function relevance(b: SearchableBrand, value: string) {
   if (terms.some((term) => term && searchText(term).includes(query))) return 5;
   return fuzzyNameMatch(name, query) ? 6 : Infinity;
 }
+/** What the catalogue can say about a profile's standing, which is not the
+ * same question as whether it is published.
+ *
+ * confirmed  an authorised representative confirmed it, with a dated scope.
+ * verified   an editor or the collector read the brand's own page and the
+ *            Indian franchise programme was stated there.
+ * unverified the brand's identity is established and it is searchable, but no
+ *            franchise programme has been confirmed on its own site yet. It is
+ *            never presented as a confirmed franchise opportunity. */
+export type Verification = "confirmed" | "verified" | "unverified";
+export function verification(
+  b: Pick<Brand, "reviewed" | "confirmation">,
+): Verification {
+  if (b.confirmation) return "confirmed";
+  return b.reviewed ? "verified" : "unverified";
+}
+export const isVerified = (b: Pick<Brand, "reviewed" | "confirmation">) =>
+  verification(b) !== "unverified";
+
 export function matches(b: Brand, f: Filters) {
   if (f.district || (f.q && relevance(b, f.q) === Infinity)) return false;
+  if (f.verification === "verified" && !isVerified(b)) return false;
+  if (f.verification === "unverified" && isVerified(b)) return false;
   const maximum = f.budget && /^\d{1,15}$/.test(f.budget) ? Number(f.budget) : undefined;
   if (f.investment || f.model || maximum != null) {
     const matching = b.models.some((model) => {

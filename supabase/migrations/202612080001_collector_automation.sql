@@ -116,8 +116,15 @@ select b.slug, b.status,
   -- site_checked: an enrichment pass read this brand's own site successfully. This is
   -- the reporting measure. Discovery checks do not count, because they were looking
   -- for the brand, not for its commercial terms.
+  --
+  -- An enrichment pass is recognised by its seed as well as its mode, because the
+  -- supervised loop runs phase one through the worker and the worker labels every run
+  -- it opens 'collect'. Gating on the mode alone made that work invisible: the checks
+  -- ran, the counters stood still, and the phase could never end. Only the catalogue
+  -- seeds carry 'incomplete' or 'catalog'; a discovery run never does.
   exists (select 1 from private.collection_tasks t
-    join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+    join private.collection_runs r on r.id = t.run_id
+       and (r.mode = 'enrich' or r.options->'sources' ?| array['incomplete','catalog'])
     where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug
       and t.status = 'done') site_checked,
   -- site_settled: nothing further is worth trying. Either the site was read, or every
@@ -128,10 +135,12 @@ select b.slug, b.status,
   -- whose site simply publishes no figure is settled too: the phase ends when every
   -- brand has been asked, not when every brand has an answer.
   (exists (select 1 from private.collection_tasks t
-     join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+     join private.collection_runs r on r.id = t.run_id
+       and (r.mode = 'enrich' or r.options->'sources' ?| array['incomplete','catalog'])
      where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug)
    and not exists (select 1 from private.collection_tasks t
-     join private.collection_runs r on r.id = t.run_id and r.mode = 'enrich'
+     join private.collection_runs r on r.id = t.run_id
+       and (r.mode = 'enrich' or r.options->'sources' ?| array['incomplete','catalog'])
      where t.payload->>'kind' = 'official' and t.payload->'lead'->>'slug' = b.slug
        and t.status = 'pending')) site_settled
 from public.brands b;

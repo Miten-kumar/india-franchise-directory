@@ -13,6 +13,12 @@ export const availabilityOptions = [
   { value: "closed", label: "Closed territories" },
   { value: "unknown", label: "Availability unknown" },
 ];
+/** Both kinds stay in the catalogue; this only narrows what is shown. There is
+ * no separate directory for unverified brands. */
+export const verificationOptions = [
+  { value: "verified", label: "Verified brands" },
+  { value: "unverified", label: "Unverified brands" },
+];
 export const sortOptions = [
   { value: "relevance", label: "Relevance" },
   { value: "name", label: "Brand name" },
@@ -57,6 +63,10 @@ export function discoveryFilters(
       "model",
       models.map(({ value }) => value),
     ),
+    verification: select(
+      "verification",
+      verificationOptions.map(({ value }) => value),
+    ),
     published: select("published", ["1"]),
     unknown: select("unknown", ["1"]),
     sort: sort === "relevance" ? undefined : sort,
@@ -88,6 +98,7 @@ export function filterLabels(f: Filters) {
     district: f.district,
     model: named(f.model, models),
     availability: named(f.availability, availabilityOptions),
+    verification: named(f.verification, verificationOptions),
     published: f.published && "Published only",
     unknown: f.unknown && "Include undocumented values",
   }).flatMap(([key, label]) => (label ? [{ key, label }] : []));

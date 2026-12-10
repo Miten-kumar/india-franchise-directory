@@ -49,6 +49,34 @@ export async function heartbeat(
   }
 }
 
+// A stage that fails every other cycle hides from consecutive_failures: the cycle in
+// between resets the streak, so a collector losing half its discovery passes called
+// itself healthy with problems: []. The supervised loop reports its own per-stage tally
+// with each heartbeat, and this reads it as a rate. A fifth of the attempts is the line,
+// taken only once there have been enough attempts for a rate to mean anything.
+export type StageTally = { ran?: number; failed?: number };
+export const stageFailureThreshold = { minimumAttempts: 4, failedShare: 0.2 };
+
+export function stageFailureProblems(
+  workers: { worker: string; last_error?: string | null; details?: unknown }[],
+) {
+  const problems: string[] = [];
+  for (const worker of workers) {
+    const tallies = (worker.details as { stage_attempts?: Record<string, StageTally> } | null)
+      ?.stage_attempts;
+    for (const [stage, tally] of Object.entries(tallies ?? {})) {
+      const ran = Number(tally?.ran ?? 0);
+      const failed = Number(tally?.failed ?? 0);
+      if (ran < stageFailureThreshold.minimumAttempts) continue;
+      if (failed / ran < stageFailureThreshold.failedShare) continue;
+      problems.push(
+        `${worker.worker} ${stage} stage failed ${failed} of ${ran} cycles: ${worker.last_error ?? "unknown"}`,
+      );
+    }
+  }
+  return problems;
+}
+
 export async function workerStatus(db: pg.Client) {
   const { rows } = await db.query(
     "select worker,hostname,pid,phase,cycle,consecutive_failures,last_error,age_seconds,stale,started_at,heartbeat_at,details from private.collection_worker_status order by worker",

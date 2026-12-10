@@ -17,6 +17,7 @@ import {
 import { budgets, categories, states, type Filters } from "@/lib/catalog";
 import {
   availabilityOptions,
+  verificationOptions,
   discoveryFilters,
   discoveryHref,
   models,
@@ -90,6 +91,7 @@ export function DiscoveryForm({
     initial.investment ||
     initial.model ||
     initial.availability ||
+    initial.verification ||
     initial.district ||
     initial.published ||
     initial.unknown,
@@ -200,6 +202,12 @@ export function DiscoveryForm({
               "Any status",
             )}
             {select("model", "Operating model", models, "Any model")}
+            {select(
+              "verification",
+              "Verification",
+              verificationOptions,
+              "All brands",
+            )}
             {(districts.length > 0 || filters.district) &&
               select(
                 "district",

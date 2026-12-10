@@ -33,7 +33,8 @@
     "test:product-browser": "node scripts/product-browser-test.mjs",
     "franchise:auto-review": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/auto-review.ts",
     "franchise:pipeline": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/pipeline.ts",
-    "franchise:monitor": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/monitor.ts"
+    "franchise:monitor": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/monitor.ts",
+    "intel:bench": "node --import tsx scripts/intelligence/bench-intent.ts"
   },
   "engines": {
     "node": ">=22.13"

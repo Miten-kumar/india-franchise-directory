@@ -1,4 +1,7 @@
 // Keep free-text filtering and autocomplete consistent for names such as Giani’s.
+// Latin accents are folded away, but Indic combining marks are kept: dropping
+// them reduced ચા to ચ and ફ્રેન્ચાઇઝી to a string of bare consonants, so a Gujarati or Hindi
+// query matched brands it shares no word with.
 export function searchText(value: string) {
   return value
     .normalize("NFKD")
@@ -6,7 +9,8 @@ export function searchText(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/['’]/g, "")
     .replace(/&/g, " and ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
+    .normalize("NFC")
     .trim();
 }
 
