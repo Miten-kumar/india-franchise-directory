@@ -39,6 +39,11 @@ const sources = a.sources ?? process.env.COLLECTOR_SOURCES ?? "";
 // meant to deepen what the catalogue already holds.
 const enrichOnly =
   a["enrich-only"] ?? (process.env.COLLECTOR_ENRICH_ONLY ?? "").toLowerCase() === "on";
+// Admits drafts whose franchise programme rests on a recorded individual document
+// check. They are published with an unverified standing, never as verified, so the
+// live programme gate for verification is untouched. Off unless the operator asks.
+const acceptDocumentCheck =
+  (process.env.COLLECTOR_ACCEPT_DOCUMENT_CHECK ?? "").toLowerCase() === "on";
 
 let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"])
@@ -48,6 +53,18 @@ for (const signal of ["SIGINT", "SIGTERM"])
   });
 
 type StageResult = { code: number; events: Record<string, unknown>[] };
+
+// consecutive_failures alone cannot see a stage that fails every other cycle: the good
+// cycle resets the counter, so a collector losing half its discovery passes reported
+// itself healthy. The loop keeps its own tally per stage and publishes it with the
+// heartbeat, so monitoring reads a rate rather than a streak.
+const attempts: Record<string, { ran: number; failed: number }> = {};
+function record(stage: string, ok: boolean) {
+  const tally = (attempts[stage] ??= { ran: 0, failed: 0 });
+  tally.ran += 1;
+  if (!ok) tally.failed += 1;
+  return tally;
+}
 
 function stage(script: string, args: string[], timeoutSeconds: number) {
   return new Promise<StageResult>((resolve) => {
@@ -229,7 +246,16 @@ async function cycle(count: number) {
   if (stopping) return { done: false, published };
 
   await report("reviewing", { cycle: count, verified_published: published, target });
-  const review = await stage("auto-review.ts", ["--limit", String(reviewLimit), "--checkpoint"], 3600);
+  const review = await stage(
+    "auto-review.ts",
+    [
+      "--limit",
+      String(reviewLimit),
+      "--checkpoint",
+      ...(acceptDocumentCheck ? ["--accept-document-check"] : []),
+    ],
+    3600,
+  );
   const complete = review.events.findLast((e) => e.event === "auto_review_complete");
   const manifest = typeof complete?.manifest === "string" ? complete.manifest : undefined;
   log("review_stage", {
@@ -242,7 +268,12 @@ async function cycle(count: number) {
 
   let publishedNow = 0;
   let publishCode = 0;
+  // A stage that never ran is not a stage that succeeded. The two were reported the
+  // same way, which made a cycle that published nothing look like a clean publication.
+  let publishStatus: "ran" | "skipped_no_approvals" | "skipped_review_failed" | "skipped_by_request" =
+    a["no-publish"] ? "skipped_by_request" : review.code !== 0 ? "skipped_review_failed" : "skipped_no_approvals";
   if (manifest && review.code === 0 && !a["no-publish"]) {
+    publishStatus = "ran";
     await report("publishing", { cycle: count, manifest, target });
     const publish = await stage("publish.ts", ["--input", manifest, "--apply"], 3600);
     publishCode = publish.code;
@@ -252,10 +283,13 @@ async function cycle(count: number) {
   }
 
   const total = await verifiedPublished();
+  record("collect", collect.code === 0);
+  record("review", review.code === 0);
+  if (publishStatus === "ran") record("publication", publishCode === 0);
   const stageFailure = [
     ["collect", collect.code],
     ["review", review.code],
-    ["publication", publishCode],
+    ...(publishStatus === "ran" ? [["publication", publishCode] as const] : []),
   ].filter(([, code]) => code !== 0).map(([name, code]) => `${name} exited with code ${code}`).join(", ");
   await report(
     stageFailure ? "recovering" : "idle",
@@ -265,9 +299,20 @@ async function cycle(count: number) {
       target,
       remaining: Math.max(0, target - total),
       published_this_cycle: publishedNow,
-      collect_exit: collect.code,
-      review_exit: review.code,
-      publish_exit: publishCode,
+      collect: { status: "ran", code: collect.code },
+      review: {
+        status: "ran",
+        code: review.code,
+        approved: Number(complete?.approved ?? 0),
+        held: Number(complete?.held ?? 0),
+      },
+      publish: {
+        status: publishStatus,
+        code: publishStatus === "ran" ? publishCode : null,
+        published: publishedNow,
+      },
+      accept_document_check: acceptDocumentCheck,
+      stage_attempts: attempts,
     },
     stageFailure ? { error: stageFailure } : { reset: true },
   );

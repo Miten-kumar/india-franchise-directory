@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { connect } from "./store";
-import { workerStatus } from "./health";
+import { stageFailureProblems, workerStatus } from "./health";
 import { policySummary } from "./policy";
 
 /**
@@ -27,6 +27,9 @@ async function main() {
   try {
     const counts = (
       await db.query(`select count(*) filter(where status='published' and (reviewed or confirmation is not null))::int verified_published,
+        count(*) filter(where status='published')::int searchable,
+        count(*) filter(where status='published' and not reviewed and confirmation is null)::int unverified_published,
+        count(*) filter(where status='published' and confirmation is not null)::int confirmed_published,
         count(*) filter(where status='draft')::int drafts,
         count(*) filter(where status='published' and updated_at > now() - ($1 || ' hours')::interval)::int published_recently
         from public.brands`, [String(progressHours)])
@@ -64,6 +67,18 @@ async function main() {
         count(*) filter(where status='blocked')::int blocked,count(*) filter(where status='failed')::int failed
         from private.collection_tasks`)
     ).rows[0];
+    const rates = (
+      await db.query(`select
+        count(*) filter (where event='editorial_publication')::int published,
+        count(*) filter (where event='editorial_publication'
+          and details->>'standing'='unverified')::int published_unverified,
+        count(*) filter (where event='editorial_publication'
+          and coalesce(details->>'standing','verified')='verified')::int published_verified,
+        count(*) filter (where event='editorial_publication_hold')::int held,
+        max(created_at) filter (where event='editorial_publication') last_publication
+        from private.collection_audit
+        where created_at > now() - ($1 || ' hours')::interval`, [String(progressHours)])
+    ).rows[0];
     const workers = await workerStatus(db);
     const policies = await policySummary(db);
 
@@ -79,6 +94,14 @@ async function main() {
     const running = workers.some((w) => w.phase !== "stopped");
     if (running && counts.verified_published < target && counts.published_recently === 0)
       problems.push(`No brand published in the last ${progressHours} hours`);
+    const skipped = workers
+      .map((worker) => (worker.details as { publish?: { status?: string } } | null)?.publish?.status)
+      .filter((status) => status && status !== "ran");
+    if (skipped.length)
+      problems.push(`Publication stage did not run: ${[...new Set(skipped)].join(", ")}`);
+    // The streak check above cannot see a stage that fails every other cycle, so the
+    // loop's own per-stage tally is read as a rate as well.
+    problems.push(...stageFailureProblems(workers));
 
     const report = {
       event: "monitor",
@@ -87,6 +110,15 @@ async function main() {
       target,
       remaining: Math.max(0, target - counts.verified_published),
       brands: counts,
+      // Over the reporting window, from the publication audit trail.
+      publication: {
+        window_hours: progressHours,
+        published: rates.published,
+        verified: rates.published_verified,
+        unverified: rates.published_unverified,
+        held: rates.held,
+        last_publication: rates.last_publication,
+      },
       // Depth, not just count: the share of published brands that can answer the
       // questions a visitor arrives with.
       visitor_answers: {

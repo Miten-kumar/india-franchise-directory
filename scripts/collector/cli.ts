@@ -249,11 +249,27 @@ async function summary(db: pg.Client, id?: string) {
   ).rows[0];
   log("summary", { ...counts, run, tasks, events, observations, dry_run: dry });
 }
+// The lock keeps two collectors off one queue, and that guard stays. What it must not
+// do is refuse a cycle because the previous one has only just ended: the pooler holds a
+// session, and with it this advisory lock, for a moment after the process that opened it
+// is gone. Believing the first refusal cost the supervised pipeline half its discovery
+// passes -- six of twelve cycles died on "Another collector is active" while the only
+// holder was the cycle that had just finished. A refusal is now re-tested for a minute
+// before it is taken as a running collector.
+async function claim(db: pg.Client, lockKey: number) {
+  for (let attempt = 0; ; attempt++) {
+    const held = (await db.query("select pg_try_advisory_lock(731905,$1) ok", [lockKey]))
+      .rows[0].ok;
+    if (held) return;
+    if (attempt >= 11) throw Error("Another collector is active");
+    log("waiting_for_lock", { attempt: attempt + 1, lock: lockKey });
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  }
+}
+
 async function execute(db: pg.Client) {
   const lockKey = queueOnly ? 774 : 772;
-  const lock = (await db.query("select pg_try_advisory_lock(731905,$1) ok", [lockKey]))
-    .rows[0].ok;
-  if (!lock) throw Error("Another collector is active");
+  await claim(db, lockKey);
   refreshPolicies();
   // Terms cleared by an earlier screening run are reused; new ones are screened and
   // filed as the run meets them, so no source waits on a person to read its terms.
