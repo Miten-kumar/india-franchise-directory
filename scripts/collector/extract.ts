@@ -13,6 +13,11 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 // taken from a third party and no stock photograph is ever substituted: a brand whose
 // page offers no image keeps its monogram, which says plainly that none is on file.
 const imageFile = /\.(?:png|jpe?g|svg|webp|avif)(?:$|[?#])/i;
+/** The logo a page offers, for a profile that already cites that page. Exported so a
+ * backfill can fill the field for brands collected before it existed. */
+export function readLogo(body: string, pageUrl: string) {
+  return brandLogoSrc(load(body), pageUrl);
+}
 function brandLogoSrc($: CheerioAPI, pageUrl: string) {
   const candidates: (string | undefined)[] = [];
   $('script[type="application/ld+json"]').each((_, element) => {
