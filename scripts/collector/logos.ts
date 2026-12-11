@@ -5,7 +5,8 @@
  * collected before that existed show a monogram with no image on file. This pass
  * re-reads a page the profile already cites, under the site's robots policy and
  * terms, and writes only the logo: every other field, every outlet and every
- * territory is republished exactly as it stands.
+ * territory is republished exactly as it stands. When no cited page carries an
+ * image, the brand's own home page is read last.
  *
  *   node --import tsx scripts/collector/logos.ts --limit 50          # report only
  *   node --import tsx scripts/collector/logos.ts --limit 50 --apply  # write them
@@ -97,12 +98,18 @@ async function main() {
       const cited = brand.profile.sources
         .map(({ url: source }) => source)
         .filter((source) => site && getDomain(source, { allowPrivateDomains: true }) === site);
-      if (!cited.length) {
-        note("no cited page on the brand's own domain");
+      // The brand's own site, as the profile declares it. A franchise enquiry page
+      // often carries no mark at all, while the home page is the one place a brand
+      // reliably shows its own; it is read only after every page the profile cites,
+      // so a cited source still wins when it has an image.
+      const home = String(brand.profile.website ?? "");
+      const pages = [...new Set([...cited, ...(site && home ? [home] : [])])].slice(0, 4);
+      if (!pages.length) {
+        note("no page on the brand's own domain");
         continue;
       }
       let logo: { src: string; source: string; alt: string } | undefined;
-      for (const source of [...new Set(cited)].slice(0, 2)) {
+      for (const source of pages) {
         read++;
         try {
           const page = await html(source);
@@ -120,7 +127,7 @@ async function main() {
         }
       }
       if (!logo) {
-        note("no image on the cited page");
+        note("no image on any page of the brand's own site");
         continue;
       }
       found++;
@@ -133,7 +140,14 @@ async function main() {
       };
       const parsed = brandSchema.safeParse(profile);
       if (!parsed.success) {
-        note("the profile with its logo does not satisfy the published schema");
+        // Naming the field that failed: the parse covers the whole profile, so the
+        // refusal is as often a field that drifted before this pass as the logo itself.
+        const where = parsed.error.issues
+          .map((issue) => issue.path.join("."))
+          .filter(Boolean)
+          .slice(0, 3)
+          .join(", ");
+        note("profile fails the published schema at " + (where || "an unnamed field"));
         continue;
       }
       if (!a.apply) {
