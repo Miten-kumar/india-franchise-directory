@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/count-up";
 import { Suspense, type ComponentType, type CSSProperties } from "react";
 import Image from "next/image";
 import { DiscoveryForm } from "@/components/discovery-form";
@@ -247,7 +248,9 @@ async function HomeCatalogue() {
           </span>{" "}
           {label}
         </dt>
-        <dd>{count.format(value)}</dd>
+        <dd>
+          <CountUp value={value} />
+        </dd>
       </div>
     );
   // Documented investment answers the first question a visitor asks, so those

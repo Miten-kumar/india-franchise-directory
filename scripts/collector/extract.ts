@@ -18,6 +18,39 @@ const imageFile = /\.(?:png|jpe?g|svg|webp|avif)(?:$|[?#])/i;
 export function readLogo(body: string, pageUrl: string) {
   return brandLogoSrc(load(body), pageUrl);
 }
+/** The picture a brand publishes of itself for anyone sharing one of its pages.
+ * It is the brand's own image with the page it came from as its source, which is
+ * what a cover has always had to be; it is not a generic photograph chosen for
+ * the category. */
+export function readCover(body: string, pageUrl: string, logo?: string) {
+  return brandCoverSrc(load(body), pageUrl, logo);
+}
+function brandCoverSrc($: CheerioAPI, pageUrl: string, logo?: string) {
+  for (const candidate of [
+    $('meta[property="og:image"]').attr("content"),
+    $('meta[name="twitter:image"]').attr("content"),
+    $('meta[property="twitter:image"]').attr("content"),
+  ]) {
+    const src = imageUrl(candidate, pageUrl);
+    // The mark already sits beside the name, so showing it again as the picture
+    // fills the card with the same thing twice and tells a visitor nothing more.
+    if (src && src !== logo) return src;
+  }
+  return undefined;
+}
+function imageUrl(candidate: string | undefined, pageUrl: string) {
+  if (!candidate) return undefined;
+  let src: URL;
+  try {
+    // publicUrl rejects a private or non-public address, which an image must not be.
+    src = publicUrl(candidate, pageUrl);
+  } catch {
+    return undefined;
+  }
+  if (src.protocol !== "https:") return undefined;
+  if (!imageFile.test(src.pathname + src.search)) return undefined;
+  return src.href;
+}
 function brandLogoSrc($: CheerioAPI, pageUrl: string) {
   const candidates: (string | undefined)[] = [];
   $('script[type="application/ld+json"]').each((_, element) => {
@@ -41,7 +74,9 @@ function brandLogoSrc($: CheerioAPI, pageUrl: string) {
   candidates.push($('meta[property="og:logo"]').attr("content"));
   candidates.push($('link[rel="apple-touch-icon"]').attr("href"));
   candidates.push($('link[rel="apple-touch-icon-precomposed"]').attr("href"));
-  candidates.push($('meta[property="og:image"]').attr("content"));
+  // og:image is not here. It is the picture a page offers to anyone sharing it —
+  // a wide banner or a photograph — and squeezing one into a mark the size of a
+  // favicon reads as a mistake. It is read as the brand's cover instead.
   for (const candidate of candidates) {
     if (!candidate) continue;
     let src: URL;
@@ -312,6 +347,10 @@ export function extract(
   const logo = logoSrc
     ? { src: logoSrc, source: url, alt: name + " logo" }
     : undefined;
+  const coverSrc = brandCoverSrc($, url, logoSrc);
+  const cover = coverSrc
+    ? { src: coverSrc, source: url, alt: name + " image from its own site" }
+    : undefined;
   const profile = {
     name,
     ...(subcategory ? { subcategory } : {}),
@@ -321,6 +360,7 @@ export function extract(
     ...(described.length ? { models: described } : {}),
     ...(origin ? { origin } : {}),
     ...(logo ? { logo } : {}),
+    ...(cover ? { cover } : {}),
   };
   return {
     evidence: {

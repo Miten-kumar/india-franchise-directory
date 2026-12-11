@@ -34,6 +34,7 @@
     "franchise:auto-review": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/auto-review.ts",
     "franchise:pipeline": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/pipeline.ts",
     "franchise:logos": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/logos.ts",
+    "franchise:covers": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/covers.ts",
     "franchise:investment": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/investment.ts",
     "franchise:monitor": "node --use-system-ca --env-file-if-exists=.env.local --import tsx scripts/collector/monitor.ts",
     "intel:bench": "node --import tsx scripts/intelligence/bench-intent.ts"

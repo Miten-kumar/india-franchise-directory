@@ -2,11 +2,14 @@ import manifest from "@/data/covers.json";
 import type { Brand } from "./catalog";
 
 /**
- * A profile shows a picture only when we hold a photograph of that brand with a
- * citable source. Everything else gets a monogram placeholder that cannot be
- * mistaken for the brand's own premises. Generic category photographs are never
- * used as a brand cover: an unlabelled storefront under a brand name reads as a
- * documented outlet, which is a claim the sources do not support.
+ * A profile shows a picture only when the brand itself published it and we can
+ * cite the page it came from — a researched photograph on file, or the image the
+ * brand offers to anyone sharing one of its own pages. Everything else gets a
+ * monogram placeholder that cannot be mistaken for the brand's own premises.
+ * Generic category photographs are never used as a brand cover: an unlabelled
+ * storefront under a brand name reads as a documented outlet, which is a claim
+ * the sources do not support. The distinction is who published the picture, not
+ * how good it looks.
  */
 export type Photo = {
   kind: "photo";

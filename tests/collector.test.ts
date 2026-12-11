@@ -384,3 +384,49 @@ test("the Wikidata source asks by chain class as well as by industry", () => {
     /Invalid Wikidata class/,
   );
 });
+
+test("a brand's own picture becomes its cover, and its mark does not", () => {
+  const page = (head: string) =>
+    extract("<head>" + head + "</head>" + recorded, official, {
+      source: official,
+      official: true,
+    }).evidence?.profile;
+  // The picture the brand publishes of itself, cited to the page it came from.
+  assert.deepEqual(
+    page('<meta property="og:image" content="https://igeniusindia.in/store.jpg">')
+      ?.cover,
+    {
+      src: "https://igeniusindia.in/store.jpg",
+      source: official,
+      alt: "I-Genius Abacus Academy image from its own site",
+    },
+  );
+  // Twitter's tag carries it on pages that declare no Open Graph image.
+  assert.equal(
+    page('<meta name="twitter:image" content="https://igeniusindia.in/a.png">')
+      ?.cover?.src,
+    "https://igeniusindia.in/a.png",
+  );
+  // A page that offers its mark as the picture too has published no picture of
+  // itself, and the same file must not be shown twice on one card.
+  const markOnly = page(
+    '<meta property="og:logo" content="https://igeniusindia.in/logo.png">' +
+      '<meta property="og:image" content="https://igeniusindia.in/logo.png">',
+  );
+  assert.equal(markOnly?.logo?.src, "https://igeniusindia.in/logo.png");
+  assert.equal(markOnly?.cover, undefined);
+  // The picture a page offers for sharing is not a mark: it is read as the cover,
+  // and never shrunk into the slot beside the name.
+  const pictureOnly = page(
+    '<meta property="og:image" content="https://igeniusindia.in/wide.jpg">',
+  );
+  assert.equal(pictureOnly?.logo, undefined);
+  assert.equal(pictureOnly?.cover?.src, "https://igeniusindia.in/wide.jpg");
+  // Nothing is invented, and an insecure or private address is refused.
+  assert.equal(page("")?.cover, undefined);
+  assert.equal(
+    page('<meta property="og:image" content="http://igeniusindia.in/x.jpg">')
+      ?.cover,
+    undefined,
+  );
+});
