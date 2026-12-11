@@ -8,6 +8,11 @@ import { chainClasses, perform, seeds } from "../scripts/collector/sources";
 import { labelledFigures, modelTables, rupees } from "../scripts/collector/models";
 import { extract } from "../scripts/collector/extract";
 import { dbSeeds, taskKey } from "../scripts/collector/store";
+import {
+  render,
+  renderedPages,
+  renderingConfigured,
+} from "../scripts/collector/render";
 
 const official = "https://igeniusindia.in/franchise";
 const recorded =
@@ -429,4 +434,25 @@ test("a brand's own picture becomes its cover, and its mark does not", () => {
       ?.cover,
     undefined,
   );
+});
+
+test("a page is rendered only where a renderer is configured", async () => {
+  // Without a key the collector behaves exactly as it did before: no request is
+  // made, so a 403 stays a 403 and the brand stays uncollected.
+  const key = process.env.FIRECRAWL_API_KEY;
+  delete process.env.FIRECRAWL_API_KEY;
+  try {
+    assert.equal(renderingConfigured(), false);
+    assert.equal(
+      await render("https://example.com/franchise", {
+        budget: 10,
+        timeoutMs: 1000,
+        maxBytes: 1000,
+      }),
+      undefined,
+    );
+    assert.equal(renderedPages(), 0);
+  } finally {
+    if (key !== undefined) process.env.FIRECRAWL_API_KEY = key;
+  }
 });

@@ -1,3 +1,4 @@
+import { render } from "./render";
 import { createHash } from "node:crypto";
 import https from "node:https";
 import { lookup } from "node:dns/promises";
@@ -289,7 +290,7 @@ async function page(raw: string, hops = 0, xml = false): Promise<Page> {
     spacing(),
     ...policyAgents.map((name) => (ruleset.getCrawlDelay(name) ?? 0) * 1000),
   );
-  const r = await request(u, delay);
+  let r = await request(u, delay);
   if (r.status >= 300 && r.status < 400 && r.location && hops < 4) {
     const next = publicUrl(r.location, u.href);
     if (hostKey(next.href) !== hostKey(u.href))
@@ -300,8 +301,26 @@ async function page(raw: string, hops = 0, xml = false): Promise<Page> {
   if (
     r.status !== 200 ||
     !(xml ? /xml/i.test(r.type) : r.type.includes("html"))
-  )
-    throw new Stop("Unavailable HTML: HTTP " + r.status);
+  ) {
+    // A 403 is a content delivery network turning this fetch away, not a rule the
+    // site has stated. Both of the site's own rules were read before the request
+    // was made and both allowed it: robots.txt allows this path, and the terms
+    // screener found nothing excluding automated collection. Only then, and only
+    // for a page of HTML, is it asked for again through a renderer. Everything
+    // below — the challenge page, the page's own indexing directives — is applied
+    // to what comes back exactly as it is to a page fetched directly.
+    const rendered =
+      r.status === 403 && !xml
+        ? await render(u.href, {
+            budget: envInt("FIRECRAWL_MAX_PAGES", 250, 0, 100000),
+            timeoutMs: envInt("FIRECRAWL_TIMEOUT_MS", 45000, 1000, 300000),
+            maxBytes: maxBytes(),
+          })
+        : undefined;
+    if (rendered === undefined)
+      throw new Stop("Unavailable HTML: HTTP " + r.status);
+    r = { ...r, status: 200, type: "text/html", body: rendered };
+  }
   if (
     /captcha challenge|verify you are human|attention required! \| cloudflare|just a moment\.\.\.<\/title>/i.test(
       r.body,
