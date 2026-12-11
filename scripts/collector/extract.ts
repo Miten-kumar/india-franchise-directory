@@ -3,7 +3,7 @@ import { load, type CheerioAPI } from "cheerio";
 import type { Evidence, Lead, Category } from "./types";
 import { hostKey, publicUrl } from "./http";
 import { geography } from "./geography";
-import { modelTables } from "./models";
+import { labelledFigures, modelTables } from "./models";
 import { nameKey } from "./identity";
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -287,6 +287,15 @@ export function extract(
       )
       .map((name) => ({ name, source: url })),
   ];
+  // A page offering a single format, with figures stated under its own labels: the
+  // figures describe that format, because the page offers nothing else they could
+  // describe. Where a page offers two, which format a loose figure belongs to is
+  // the page's to say, and a page that has not said it is not guessed at. A figure
+  // the structured table already carries is left exactly as that table stated it.
+  const described =
+    models.length === 1
+      ? [{ ...labelledFigures($), ...models[0] }]
+      : models;
   const location = org?.foundingLocation;
   const origin =
     location &&
@@ -309,7 +318,7 @@ export function extract(
     website: lead.slug && lead.url ? undefined : new URL(url).origin + "/",
     category,
     description: name + " documents a franchise programme in India.",
-    ...(models.length ? { models } : {}),
+    ...(described.length ? { models: described } : {}),
     ...(origin ? { origin } : {}),
     ...(logo ? { logo } : {}),
   };

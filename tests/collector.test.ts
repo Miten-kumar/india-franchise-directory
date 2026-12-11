@@ -5,7 +5,7 @@ import { states, categories } from "../lib/catalog";
 import { match } from "../scripts/collector/identity";
 import { publicUrl, publicAddress } from "../scripts/collector/http";
 import { seeds } from "../scripts/collector/sources";
-import { modelTables, rupees } from "../scripts/collector/models";
+import { labelledFigures, modelTables, rupees } from "../scripts/collector/models";
 import { extract } from "../scripts/collector/extract";
 import { dbSeeds, taskKey } from "../scripts/collector/store";
 
@@ -288,4 +288,81 @@ test("a brand logo is sourced from the page the profile cites", () => {
     '<link rel="apple-touch-icon" href="http://igeniusindia.in/icon.png"><main>',
   );
   assert.equal(extract(insecure, official, l).evidence?.profile.logo, undefined);
+});
+
+test("a figure is read from the words a publisher actually used", () => {
+  const read = (body: string) => labelledFigures(load(body));
+  // Prose with a label and an amount, which is how these pages are really written.
+  assert.deepEqual(read("<p>Investment: ₹2.36 Lakh</p>"), {
+    minInvestment: 236000,
+    maxInvestment: 236000,
+  });
+  // A range names its unit once, at the end, and covers both ends.
+  assert.deepEqual(read("<li>Total investment — Rs 12-27 Lakhs</li>"), {
+    minInvestment: 1200000,
+    maxInvestment: 2700000,
+  });
+  // A floor is a floor: it may not stand in for the whole range.
+  assert.deepEqual(read("<p>Investment required: ₹50 lakh and above</p>"), {
+    minInvestment: 5000000,
+  });
+  assert.deepEqual(read("<p>Investment: up to ₹10 lakh</p>"), {
+    maxInvestment: 1000000,
+  });
+  // The label in one element and the amount in the next.
+  assert.deepEqual(read("<dl><dt>Franchise fee</dt><dd>₹1,50,000</dd></dl>"), {
+    fee: 150000,
+  });
+  assert.deepEqual(
+    read("<div><span>Royalty</span><span>6% of net sales</span></div>"),
+    { royalty: "6% of net sales" },
+  );
+  assert.deepEqual(read("<table><tr><td>Area required</td><td>500 - 800 sq ft</td></tr></table>"), {
+    area: "500 - 800 sq ft",
+  });
+  // Two different answers to one label: the page has not said which applies.
+  assert.deepEqual(
+    read("<p>Investment: ₹5 lakh</p><p>Investment: ₹20 lakh</p>"),
+    {},
+  );
+  // Nothing is read without a label, without an amount, or from a hedge.
+  assert.deepEqual(read("<p>₹15 lakh</p>"), {});
+  assert.deepEqual(read("<p>Investment: 500</p>"), {});
+  assert.deepEqual(read("<p>Investment: varies by city</p>"), {});
+  assert.deepEqual(read("<p>Investment: on request</p>"), {});
+  // A sentence that mentions investment is not a label for the number in it.
+  assert.deepEqual(
+    read("<p>Our brand has grown on an investment of trust since 1998, with ₹40 lakh in grants.</p>"),
+    {},
+  );
+  // A franchise fee is one amount; a range leaves it unsaid rather than halved.
+  assert.deepEqual(read("<p>Franchise fee: ₹2-4 lakh</p>"), {});
+  // A percentage is a royalty, and an outlay far too small to be one is not read.
+  assert.deepEqual(read("<p>Investment: 6%</p>"), {});
+  assert.deepEqual(read("<p>Investment: ₹900</p>"), {});
+});
+
+test("a figure stated in a sentence is read, and the company's own spending is not", () => {
+  const read = (body: string) => labelledFigures(load(body));
+  assert.deepEqual(read("<p>An investment of Rs 12-27 Lakhs is needed, depending on the town.</p>"), {
+    minInvestment: 1200000,
+    maxInvestment: 2700000,
+  });
+  assert.deepEqual(read("<li>Ready to invest 5-6 lakhs of rupees.</li>"), {
+    minInvestment: 500000,
+    maxInvestment: 600000,
+  });
+  assert.deepEqual(read("<p>Investment capacity of ₹50 lakh and above.</p>"), {
+    minInvestment: 5000000,
+  });
+  assert.deepEqual(read("<p>The programme requires an investment of ₹18 lakh.</p>"), {
+    minInvestment: 1800000,
+    maxInvestment: 1800000,
+  });
+  // What the company spent, raised or earns is not what it asks of a franchisee.
+  assert.deepEqual(read("<p>We have invested ₹40 crore in our supply chain.</p>"), {});
+  assert.deepEqual(read("<p>The company raised an investment of ₹25 crore in 2024.</p>"), {});
+  assert.deepEqual(read("<p>Investment of ₹2 lakh per month covers the rent.</p>"), {});
+  // A sentence that merely uses the word is not a statement of a figure.
+  assert.deepEqual(read("<p>Our investment in people is what built the ₹5 crore brand.</p>"), {});
 });
