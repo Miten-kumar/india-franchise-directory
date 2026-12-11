@@ -42,6 +42,20 @@ export const sourceNames = [
   "leads",
   "search",
 ] as const;
+// How Wikidata classifies a chain of outlets, and only that. Each of these was
+// read before it was trusted: asked for Indian entries carrying a website,
+// `retail chain` returns Shoppers Stop and V-Mart, `restaurant chain` returns Goli
+// Vada Pav and Anjappar. The classes left out were read too. `brand` (Q431289)
+// returns government ministries, university faculties and record labels; the class
+// that looked like a hotel chain (Q2366457) is `department` and returns 143
+// ministries; `restaurant` (Q11707) returns single restaurants, not chains. A
+// class that broad buys fetches rather than brands.
+export const chainClasses = [
+  "Q507619", // retail chain
+  "Q18534542", // restaurant chain
+  "Q18509232", // fast food restaurant chain
+  "Q18043413", // supermarket chain
+] as const;
 export const knownOfficial = [
   { url: "https://igeniusindia.in/", category: "Education" },
   {
@@ -262,7 +276,13 @@ export function seeds(
       kind: "association",
       url: "https://www.iicma.in/Managing%20Committee.html",
     });
-  if (sources.includes("wikidata")) tasks.push({ kind: "wikidata", page: 0 });
+  if (sources.includes("wikidata")) {
+    tasks.push({ kind: "wikidata", page: 0 });
+    // The query above reaches a company only through its recorded industry, which
+    // most Indian entries leave empty. A chain is also classified as one, so asking
+    // by class reaches brands the industry query never sees.
+    for (const id of chainClasses) tasks.push({ kind: "wikidata", query: id, page: 0 });
+  }
   if (sources.includes("wikipedia"))
     for (const name of wikipediaCategories(category))
       tasks.push({ kind: "wikipedia", query: name, page: 0 });
@@ -498,8 +518,19 @@ export async function perform(t: Task): Promise<Result> {
     // CC0 company directory. A listed company is only an identity/website candidate.
     const u = new URL("https://query.wikidata.org/sparql");
     u.searchParams.set("format", "json");
+    // A task round-trips through the database, so the class it carries is checked
+    // against the shape of an entity id before it reaches the query.
+    if (t.query !== undefined && !/^Q\d+$/.test(t.query))
+      throw new Stop("Invalid Wikidata class");
     u.searchParams.set(
       "query",
+      t.query
+        ? `SELECT DISTINCT ?company ?companyLabel ?website WHERE {
+ ?company wdt:P31/wdt:P279* wd:${t.query}; wdt:P856 ?website .
+ { ?company wdt:P17 wd:Q668 } UNION { ?company wdt:P159/wdt:P17 wd:Q668 }
+ SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }
+ ORDER BY ?company ?website LIMIT 50 OFFSET ${page * 50}`
+        :
       `SELECT DISTINCT ?company ?companyLabel ?website WHERE {
  ?company (wdt:P17|wdt:P2541) wd:Q668; wdt:P856 ?website; wdt:P452 ?industry .
  VALUES ?industry { wd:Q126793 wd:Q507619 wd:Q540912 wd:Q29584307 wd:Q941594

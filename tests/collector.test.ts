@@ -4,7 +4,7 @@ import { load } from "cheerio";
 import { states, categories } from "../lib/catalog";
 import { match } from "../scripts/collector/identity";
 import { publicUrl, publicAddress } from "../scripts/collector/http";
-import { seeds } from "../scripts/collector/sources";
+import { chainClasses, perform, seeds } from "../scripts/collector/sources";
 import { labelledFigures, modelTables, rupees } from "../scripts/collector/models";
 import { extract } from "../scripts/collector/extract";
 import { dbSeeds, taskKey } from "../scripts/collector/store";
@@ -365,4 +365,22 @@ test("a figure stated in a sentence is read, and the company's own spending is n
   assert.deepEqual(read("<p>Investment of ₹2 lakh per month covers the rent.</p>"), {});
   // A sentence that merely uses the word is not a statement of a figure.
   assert.deepEqual(read("<p>Our investment in people is what built the ₹5 crore brand.</p>"), {});
+});
+
+test("the Wikidata source asks by chain class as well as by industry", () => {
+  const tasks = seeds(["wikidata"]);
+  // The industry query, then one task per class, so no single query carries a
+  // property path over several classes: the endpoint refuses that one outright.
+  assert.deepEqual(tasks[0], { kind: "wikidata", page: 0 });
+  assert.deepEqual(
+    tasks.slice(1).map((t) => t.query),
+    [...chainClasses],
+  );
+  assert.ok(chainClasses.every((id) => /^Q\d+$/.test(id)));
+  // A class reaches the query from a task that was stored and read back, so it is
+  // checked against the shape of an entity id first.
+  assert.rejects(
+    () => perform({ kind: "wikidata", query: "Q1 } UNION { ?x ?y ?z", page: 0 }),
+    /Invalid Wikidata class/,
+  );
 });
