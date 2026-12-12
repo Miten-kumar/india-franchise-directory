@@ -11,6 +11,7 @@ import {
   IndianRupee,
   Calculator,
   GitCompareArrows,
+  Sparkles,
   Utensils,
   ShoppingBag,
   BookOpen,
@@ -37,6 +38,12 @@ export function Logo() {
 type Item = { href: string; label: string; detail?: string; icon: LucideIcon };
 
 const discover: Item[] = [
+  {
+    href: "/advisor",
+    label: "Ask the advisor",
+    detail: "Describe your budget and get a cited shortlist",
+    icon: Sparkles,
+  },
   {
     href: "/directory",
     label: "Browse all brands",
