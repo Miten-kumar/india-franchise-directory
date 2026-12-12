@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IntakeForm } from "@/components/waitlist-form";
+import { BrandListingForm } from "@/components/brand-listing-form";
 import { contactEmail, waitlistTopics } from "@/lib/intake";
 import { acceptsPublicWrites } from "@/lib/write-db";
 export const metadata: Metadata = {
@@ -15,31 +16,37 @@ export default async function Page({
   searchParams: Promise<{ interest?: string }>;
 }) {
   const interest = (await searchParams).interest;
+  const listing = interest === "list";
   const initial =
     interest && Object.hasOwn(waitlistTopics, interest) ? interest : "book";
   return (
     <div className="container page booking-page">
       <nav className="crumb" aria-label="Breadcrumb">
         <Link href="/">Discover</Link>
-        <span>/</span> Waitlist
+        <span>/</span> {listing ? "Add your brand" : "Waitlist"}
       </nav>
       <div className="booking-launch">
         <div className="booking-story">
-          <h1>Franchise waitlist</h1>
+          <h1>{listing ? "Add your brand" : "Franchise waitlist"}</h1>
           <p>
-            Franchise booking, buying, selling and brand accounts are coming
-            later. Join the waitlist for the feature you’re interested in.
+            {listing
+              ? "Tell us about your franchise so our editorial team can research and list it."
+              : "Franchise booking, buying, selling and brand accounts are coming later. Join the waitlist for the feature you’re interested in."}
           </p>
           <p>
             Questions? Email{" "}
             <a href={"mailto:" + contactEmail}>{contactEmail}</a>.
           </p>
         </div>
-        <IntakeForm
-          enabled={acceptsPublicWrites}
-          initial={initial}
-          type="waitlist"
-        />
+        {listing ? (
+          <BrandListingForm enabled={acceptsPublicWrites} />
+        ) : (
+          <IntakeForm
+            enabled={acceptsPublicWrites}
+            initial={initial}
+            type="waitlist"
+          />
+        )}
       </div>
     </div>
   );

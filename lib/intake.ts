@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { categories } from "./catalog";
 
 export const contactEmail = "mitup7869@gmail.com";
+export const submissionImageTypes = ["image/png", "image/jpeg", "image/webp"];
+export const submissionImageMaxBytes = 1_572_864;
 export const contactTopics = {
   general: "General enquiries",
   correction: "Incorrect franchise information",
@@ -54,4 +57,45 @@ export const waitlistSchema = z.object({
     .optional()
     .transform((value) => (value ? Number(value) : undefined))
     .pipe(z.number().int().nonnegative().max(100_000_000_000).optional()),
+});
+
+const money = z
+  .string()
+  .trim()
+  .regex(/^$|^\d{1,12}$/)
+  .optional()
+  .transform((value) => (value ? Number(value) : undefined))
+  .pipe(z.number().int().nonnegative().max(100_000_000_000).optional());
+const count = z
+  .string()
+  .trim()
+  .regex(/^$|^\d{1,7}$/)
+  .optional()
+  .transform((value) => (value ? Number(value) : undefined))
+  .pipe(z.number().int().nonnegative().max(1_000_000).optional());
+export const brandListingSchema = z.object({
+  ...common,
+  phone: z
+    .string()
+    .trim()
+    .regex(/^$|^\+?[0-9 ()-]{7,24}$/)
+    .optional()
+    .transform((value) => value || undefined),
+  brand: z.string().trim().min(1).max(160),
+  website: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^$|^https?:\/\/.+/)
+    .optional()
+    .transform((value) => value || undefined),
+  category: z.enum(categories),
+  originCity: field(120),
+  originState: field(120),
+  minInvestment: money,
+  maxInvestment: money,
+  franchiseFee: money,
+  area: field(120),
+  outletsCount: count,
+  message: field(2000),
 });

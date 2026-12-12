@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const db = await requireAdmin();
   const params = new URL(request.url).searchParams;
   const filters = Object.fromEntries(params.entries());
-  const { waitlist, columns } = inboxQuery(db, filters);
+  const { kind, columns } = inboxQuery(db, filters);
   const rows = [columns.map(cell).join(",")];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await inboxQuery(db, filters).query.range(
@@ -27,9 +27,7 @@ export async function GET(request: Request) {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition":
-        'attachment; filename="' +
-        (waitlist ? "franchisedekho-waitlist" : "franchisedekho-enquiries") +
-        '.csv"',
+        'attachment; filename="franchisedekho-' + kind + '.csv"',
       "Cache-Control": "no-store",
     },
   });

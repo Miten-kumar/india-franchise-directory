@@ -21,11 +21,8 @@ export default async function Inbox({
 }) {
   const db = await requireAdmin();
   const { page: rawPage, ...filters } = await searchParams;
-  const { waitlist, topics, category, q, field, query, columns } = inboxQuery(
-    db,
-    filters,
-  );
-  const kind = waitlist ? "waitlist" : "contact";
+  const { kind, waitlist, topics, category, q, field, query, columns } =
+    inboxQuery(db, filters);
   const urlFilters = { kind, category, q, field };
   const requested = requestedPage(rawPage);
   let { data, count, error } = await query.range(
@@ -38,19 +35,54 @@ export default async function Inbox({
       (page - 1) * pageSize,
       page * pageSize - 1,
     ));
-  const title = waitlist ? "Waitlist registrations" : "Contact enquiries";
+  const title =
+    kind === "brand"
+      ? "Brand listing submissions"
+      : waitlist
+        ? "Waitlist registrations"
+        : "Contact enquiries";
   const rows = (data || []) as unknown as Entry[];
+  const images: Record<string, { logo?: string; cover?: string }> = {};
+  if (kind === "brand") {
+    const storage = db.storage.from("brand-submission-images");
+    await Promise.all(
+      rows.map(async (row) => {
+        const logoPath = row.logo_path as string | null;
+        const coverPath = row.cover_path as string | null;
+        const [logo, cover] = await Promise.all([
+          logoPath
+            ? storage.createSignedUrl(logoPath, 3600).then((r) => r.data?.signedUrl)
+            : Promise.resolve(undefined),
+          coverPath
+            ? storage.createSignedUrl(coverPath, 3600).then((r) => r.data?.signedUrl)
+            : Promise.resolve(undefined),
+        ]);
+        images[String(row.id)] = { logo: logo ?? undefined, cover: cover ?? undefined };
+      }),
+    );
+  }
   const headers: Record<string, string> = {
     created_at: "Received",
-    category: "Topic",
+    category: kind === "brand" ? "Category" : "Topic",
     name: "Name",
     email: "Email",
     phone: "Phone",
     brand: "Brand",
+    website: "Website",
     city: "City",
+    origin_city: "Origin city",
+    origin_state: "Origin state",
+    min_investment: "Min investment (₹)",
+    max_investment: "Max investment (₹)",
+    franchise_fee: "Fee (₹)",
+    area: "Area",
+    outlets_count: "Outlets",
     budget: "Budget (₹)",
     reason: "Reason",
     message: "Message",
+    logo_path: "Logo",
+    cover_path: "Photo",
+    status: "Status",
   };
   return (
     <>
@@ -61,6 +93,13 @@ export default async function Inbox({
       <div className="group-links top-space">
         <Link
           className="btn secondary"
+          href="/admin/inbox?kind=brand"
+          aria-current={kind === "brand" ? "page" : undefined}
+        >
+          Brand submissions
+        </Link>
+        <Link
+          className="btn secondary"
           href="/admin/inbox?kind=waitlist"
           aria-current={waitlist ? "page" : undefined}
         >
@@ -69,7 +108,7 @@ export default async function Inbox({
         <Link
           className="btn secondary"
           href="/admin/inbox?kind=contact"
-          aria-current={!waitlist ? "page" : undefined}
+          aria-current={kind === "contact" ? "page" : undefined}
         >
           Enquiries
         </Link>
@@ -85,7 +124,7 @@ export default async function Inbox({
           <select name="field" defaultValue={field}>
             <option value="email">Email</option>
             <option value="name">Name</option>
-            {waitlist && <option value="brand">Brand</option>}
+            {kind !== "contact" && <option value="brand">Brand</option>}
           </select>
         </label>
         <label className="field">
@@ -115,7 +154,12 @@ export default async function Inbox({
       ) : (
         <>
           <p>
-            {count ?? 0} {waitlist ? "registrations" : "enquiries"}
+            {count ?? 0}{" "}
+            {kind === "brand"
+              ? "submissions"
+              : waitlist
+                ? "registrations"
+                : "enquiries"}
           </p>
           {rows.length > 0 && (
             <div className="tab-wrap panel">
@@ -134,15 +178,45 @@ export default async function Inbox({
                     <tr key={row.id}>
                       {columns.slice(1).map((column) => (
                         <td key={column}>
-                          {row[column] == null
-                            ? "—"
-                            : column === "created_at"
-                              ? displayDate(String(row[column]))
-                              : column === "category"
-                                ? (topics as Record<string, string>)[
-                                    String(row[column])
-                                  ]
-                                : row[column]}
+                          {column === "logo_path" || column === "cover_path"
+                            ? (() => {
+                                const url =
+                                  images[String(row.id)]?.[
+                                    column === "logo_path" ? "logo" : "cover"
+                                  ];
+                                return url ? (
+                                  <a
+                                    className="inline-link"
+                                    href={url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    View
+                                  </a>
+                                ) : (
+                                  "—"
+                                );
+                              })()
+                            : column === "website" && row[column]
+                              ? (
+                                  <a
+                                    className="inline-link"
+                                    href={String(row[column])}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {String(row[column])}
+                                  </a>
+                                )
+                              : row[column] == null
+                                ? "—"
+                                : column === "created_at"
+                                  ? displayDate(String(row[column]))
+                                  : column === "category"
+                                    ? (topics as Record<string, string>)[
+                                        String(row[column])
+                                      ]
+                                    : row[column]}
                         </td>
                       ))}
                     </tr>
