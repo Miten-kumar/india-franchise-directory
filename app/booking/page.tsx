@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Clock, ShieldCheck, Sparkles } from "lucide-react";
 import { IntakeForm } from "@/components/waitlist-form";
 import { BrandListingForm } from "@/components/brand-listing-form";
 import { contactEmail, waitlistTopics } from "@/lib/intake";
@@ -31,8 +32,19 @@ export default async function Page({
             <h1>Add your brand</h1>
             <p>
               Tell us about your franchise so our editorial team can research
-              and list it. Takes about two minutes.
+              and list it.
             </p>
+            <ul className="lf-points">
+              <li>
+                <Clock size={14} aria-hidden="true" /> About 2 minutes
+              </li>
+              <li>
+                <Sparkles size={14} aria-hidden="true" /> Free to list
+              </li>
+              <li>
+                <ShieldCheck size={14} aria-hidden="true" /> Reviewed by our editors
+              </li>
+            </ul>
           </div>
           <BrandListingForm enabled={acceptsPublicWrites} />
           <p className="subtle brand-listing-contact">
