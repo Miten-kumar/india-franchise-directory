@@ -50,12 +50,31 @@ async function main() {
     ).rows[0];
     const share = (n: number) =>
       answers.published ? Math.round((1000 * n) / answers.published) / 10 : 0;
+    // A draft can be 'ready_for_admin_review' in storage yet already fail its own
+    // recheck: auto-review holds it under the current gate, with no retry_after when
+    // the cause will not resolve on its own (a dead page, a site's terms) and with one
+    // when the cause looks transient (a timeout, a bad cert). Counting all of
+    // 'ready_for_admin_review' as 'ready' reports work that is actually stuck, so this
+    // splits it into what auto-review would actually try to publish next cycle
+    // (ready) versus what it has already declined and is waiting on (held).
     const queue = (
-      await db.query(`select count(*) filter(where readiness='ready_for_admin_review')::int ready,
-        count(*) filter(where readiness='check_model')::int need_model,
-        count(*) filter(where readiness='check_programme_evidence')::int need_evidence,
-        count(*) filter(where readiness='resolve_conflict')::int need_conflict
-        from private.collection_draft_readiness`)
+      await db.query(`with last_hold as (
+          select distinct on (task_key, details->>'revision') task_key,
+            details->>'revision' revision, details->>'retry_after' retry_after
+          from private.collection_audit
+          where event='auto_review_hold' and details->>'gate'='v2'
+          order by task_key, details->>'revision', id desc
+        )
+        select
+          count(*) filter(where r.readiness='ready_for_admin_review'
+            and (h.task_key is null or h.retry_after::timestamptz <= now()))::int ready,
+          count(*) filter(where r.readiness='ready_for_admin_review'
+            and h.task_key is not null and (h.retry_after is null or h.retry_after::timestamptz > now()))::int held,
+          count(*) filter(where r.readiness='check_model')::int need_model,
+          count(*) filter(where r.readiness='check_programme_evidence')::int need_evidence,
+          count(*) filter(where r.readiness='resolve_conflict')::int need_conflict
+        from private.collection_draft_readiness r
+        left join last_hold h on h.task_key=r.slug and h.revision=r.revision::text`)
     ).rows[0];
     const leads = (
       await db.query(`select count(*) filter(where checked_at is null)::int unchecked,
@@ -94,9 +113,19 @@ async function main() {
     const running = workers.some((w) => w.phase !== "stopped");
     if (running && counts.verified_published < target && counts.published_recently === 0)
       problems.push(`No brand published in the last ${progressHours} hours`);
+    // 'skipped_no_approvals' is only a problem when there is something actually
+    // publishable sitting unpublished (queue.ready > 0): with none, it is the stage
+    // correctly declining to publish what it just failed to reverify, not a stall.
+    // 'skipped_by_request' is the operator's own --no-publish, never a problem.
     const skipped = workers
       .map((worker) => (worker.details as { publish?: { status?: string } } | null)?.publish?.status)
-      .filter((status) => status && status !== "ran");
+      .filter(
+        (status) =>
+          status &&
+          status !== "ran" &&
+          status !== "skipped_by_request" &&
+          (status !== "skipped_no_approvals" || queue.ready > 0),
+      );
     if (skipped.length)
       problems.push(`Publication stage did not run: ${[...new Set(skipped)].join(", ")}`);
     // The streak check above cannot see a stage that fails every other cycle, so the
