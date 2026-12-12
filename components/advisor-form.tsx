@@ -164,7 +164,12 @@ export function AdvisorForm() {
 
       {result && (
         <div className="stack advisor-results" aria-live="polite">
-          <p className="subtle">{result.summary}</p>
+          <p className="subtle">
+            <span className="advisor-source-badge">
+              {result.usedModel ? "AI-written, fact-checked" : "Plain template, no model used"}
+            </span>{" "}
+            {result.summary}
+          </p>
           {result.picks.map((pick) => (
             <PickCard key={pick.slug} pick={pick} />
           ))}
