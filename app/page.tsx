@@ -206,8 +206,7 @@ const planningTools: {
     href: "/booking?interest=list",
     icon: Store,
     title: "Add your franchise brand",
-    copy: "Register interest in a listing. Editors verify sources before anything is published.",
-    note: "Waitlist",
+    copy: "Submit your brand's logo, photo and figures. Editors verify sources before anything is published.",
   },
 ];
 
