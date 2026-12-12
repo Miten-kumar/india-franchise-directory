@@ -2397,10 +2397,6 @@ hr {
 .form-trap {
   display: none !important;
 }
-.brand-listing-page {
-  max-width: 1080px;
-  margin: 0 auto;
-}
 .brand-listing-intro {
   text-align: center;
   margin-bottom: 8px;
@@ -2414,11 +2410,18 @@ hr {
   margin-inline: auto;
 }
 .brand-listing-form {
-  margin-top: 28px;
+  margin-top: 32px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
   align-items: start;
+}
+.brand-listing-form .panel {
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--dur) var(--ease);
+}
+.brand-listing-form .panel:hover {
+  box-shadow: var(--shadow-md);
 }
 .form-section--wide,
 .brand-listing-form > .form-trap,
