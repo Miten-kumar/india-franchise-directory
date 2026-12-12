@@ -25,29 +25,41 @@ export default async function Page({
         <Link href="/">Discover</Link>
         <span>/</span> {listing ? "Add your brand" : "Waitlist"}
       </nav>
-      <div className="booking-launch">
-        <div className="booking-story">
-          <h1>{listing ? "Add your brand" : "Franchise waitlist"}</h1>
-          <p>
-            {listing
-              ? "Tell us about your franchise so our editorial team can research and list it."
-              : "Franchise booking, buying, selling and brand accounts are coming later. Join the waitlist for the feature you’re interested in."}
-          </p>
-          <p>
+      {listing ? (
+        <div className="brand-listing-page">
+          <div className="brand-listing-intro">
+            <h1>Add your brand</h1>
+            <p>
+              Tell us about your franchise so our editorial team can research
+              and list it. Takes about two minutes.
+            </p>
+          </div>
+          <BrandListingForm enabled={acceptsPublicWrites} />
+          <p className="subtle brand-listing-contact">
             Questions? Email{" "}
             <a href={"mailto:" + contactEmail}>{contactEmail}</a>.
           </p>
         </div>
-        {listing ? (
-          <BrandListingForm enabled={acceptsPublicWrites} />
-        ) : (
+      ) : (
+        <div className="booking-launch">
+          <div className="booking-story">
+            <h1>Franchise waitlist</h1>
+            <p>
+              Franchise booking, buying, selling and brand accounts are coming
+              later. Join the waitlist for the feature you’re interested in.
+            </p>
+            <p>
+              Questions? Email{" "}
+              <a href={"mailto:" + contactEmail}>{contactEmail}</a>.
+            </p>
+          </div>
           <IntakeForm
             enabled={acceptsPublicWrites}
             initial={initial}
             type="waitlist"
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

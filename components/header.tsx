@@ -234,7 +234,7 @@ export function Header() {
         <div className="nav-right">
           <CompareNav />
           <Link className="nav-cta" href="/booking?interest=list">
-            Add your brand <span className="cta-badge">Waitlist</span>
+            Add your brand
           </Link>
           <button
             className="menu-toggle"
@@ -271,7 +271,7 @@ export function Header() {
             href="/booking?interest=list"
             onClick={() => setMenu(false)}
           >
-            Add your brand <span className="cta-badge">Waitlist</span>
+            Add your brand
           </Link>
         </nav>
       </div>
