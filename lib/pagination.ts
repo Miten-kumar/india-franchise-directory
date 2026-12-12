@@ -7,6 +7,18 @@ export function requestedPage(raw?: string) {
 export function lastPage(total: number, size: number) {
   return Math.max(1, Math.ceil(total / size));
 }
+export function pageNumbers(page: number, last: number): (number | "ellipsis")[] {
+  const keep = new Set<number>([1, last, page - 1, page, page + 1]);
+  const pages = [...keep].filter((n) => n >= 1 && n <= last).sort((a, b) => a - b);
+  const result: (number | "ellipsis")[] = [];
+  let prev: number | undefined;
+  for (const n of pages) {
+    if (prev !== undefined && n - prev > 1) result.push("ellipsis");
+    result.push(n);
+    prev = n;
+  }
+  return result;
+}
 export function pageHref(
   path: string,
   page: number,

@@ -2368,6 +2368,38 @@ hr {
   color: var(--green);
   font-weight: 650;
 }
+.pagination-numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pagination-numbers li {
+  display: flex;
+}
+.pagination-numbers a,
+.pagination-numbers span[aria-current] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-weight: 650;
+}
+.pagination-numbers a {
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--green);
+}
+.pagination-numbers span[aria-current] {
+  border: 1px solid var(--green);
+  background: var(--green);
+  color: white;
+}
 
 .group-links {
   display: flex;
@@ -3634,6 +3666,10 @@ textarea.lf-input {
   border-color: var(--green-bright);
 }
 .pagination a {
+  border-radius: var(--r-pill);
+}
+.pagination-numbers a,
+.pagination-numbers span[aria-current] {
   border-radius: var(--r-pill);
 }
 .profile-cover {

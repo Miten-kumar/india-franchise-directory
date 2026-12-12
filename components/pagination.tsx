@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { lastPage, pageHref } from "@/lib/pagination";
+import { lastPage, pageHref, pageNumbers } from "@/lib/pagination";
 export function Pagination({
   total,
   page,
@@ -27,9 +27,23 @@ export function Pagination({
             Previous
           </Link>
         )}
-        <span aria-current="page">
-          Page {page} of {last}
-        </span>
+        <ul className="pagination-numbers">
+          {pageNumbers(page, last).map((n, i) =>
+            n === "ellipsis" ? (
+              <li key={`ellipsis-${i}`} aria-hidden="true">
+                …
+              </li>
+            ) : (
+              <li key={n}>
+                {n === page ? (
+                  <span aria-current="page">{n}</span>
+                ) : (
+                  <Link href={pageHref(path, n, filters)}>{n}</Link>
+                )}
+              </li>
+            ),
+          )}
+        </ul>
         {page < last && (
           <Link rel="next" href={pageHref(path, page + 1, filters)}>
             Next
