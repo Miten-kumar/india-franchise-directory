@@ -189,7 +189,7 @@ export function BrandListingForm({ enabled }: { enabled: boolean }) {
         </div>
       </section>
 
-      <section className="panel form-section">
+      <section className="panel form-section form-section--wide">
         <header className="form-section-head">
           <span className="form-section-icon">
             <ImagePlus size={18} aria-hidden="true" />
@@ -209,7 +209,7 @@ export function BrandListingForm({ enabled }: { enabled: boolean }) {
         </div>
       </section>
 
-      <section className="panel form-section">
+      <section className="panel form-section form-section--wide">
         <header className="form-section-head">
           <span className="form-section-icon">
             <MessageSquare size={18} aria-hidden="true" />

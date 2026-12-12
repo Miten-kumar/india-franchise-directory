@@ -2398,7 +2398,7 @@ hr {
   display: none !important;
 }
 .brand-listing-page {
-  max-width: 760px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 .brand-listing-intro {
@@ -2415,6 +2415,15 @@ hr {
 }
 .brand-listing-form {
   margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.form-section--wide,
+.brand-listing-form > .form-trap,
+.brand-listing-form > .brand-listing-submit {
+  grid-column: 1 / -1;
 }
 .brand-listing-contact {
   text-align: center;
@@ -2522,6 +2531,9 @@ hr {
 @media (max-width: 700px) {
   .form-section-head {
     gap: 10px;
+  }
+  .brand-listing-form {
+    grid-template-columns: 1fr;
   }
 }
 .analytics-day {
